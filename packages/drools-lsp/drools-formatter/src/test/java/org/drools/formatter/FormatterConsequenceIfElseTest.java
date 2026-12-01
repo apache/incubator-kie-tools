@@ -24,13 +24,11 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Verifies that unbraced {@code if}/{@code else if}/{@code else} chains in a
- * DRL consequence are indented following standard Java rules: the single-statement
- * consequence sits one level in from its header, and an {@code else} clause
- * aligns back to the depth of the matching {@code if}.
- *
- * <p>Scope: {@code if}, {@code else if}, and {@code else} only.
- * {@code while}, {@code for}, and {@code do} loops are out of scope.
+ * Verifies that unbraced control-flow statements ({@code if}/{@code else if}/{@code else},
+ * {@code for}, {@code while}) in a DRL consequence are indented following standard Java rules:
+ * the single-statement body sits one level in from its header, an {@code else} clause
+ * aligns back to the depth of the matching {@code if}, and following sibling statements
+ * return to the enclosing base indentation depth.
  */
 class FormatterConsequenceIfElseTest {
 
@@ -50,7 +48,7 @@ class FormatterConsequenceIfElseTest {
                 "    if( $o.isUrgent() )\n    expedite( $o );\n    afterChain();"));
 
         assertThat(out).contains(
-                "    if( $o.isUrgent() )\n      expedite( $o );\n    afterChain();\n");
+                "    if ( $o.isUrgent() )\n      expedite( $o );\n    afterChain();\n");
         assertStable(out);
     }
 
@@ -62,7 +60,7 @@ class FormatterConsequenceIfElseTest {
                 "    if( $o.isUrgent() )\n    expedite( $o );\n    else\n    hold( $o );"));
 
         assertThat(out).contains(
-                "    if( $o.isUrgent() )\n      expedite( $o );\n    else\n      hold( $o );\n");
+                "    if ( $o.isUrgent() )\n      expedite( $o );\n    else\n      hold( $o );\n");
         assertStable(out);
     }
 
@@ -77,8 +75,8 @@ class FormatterConsequenceIfElseTest {
                 + "    afterChain();"));
 
         assertThat(out).contains(
-                "    if( $o.getPriority() == 1 )\n      expedite( $o );\n"
-                + "    else if( $o.getPriority() == 2 )\n      ship( $o );\n"
+                "    if ( $o.getPriority() == 1 )\n      expedite( $o );\n"
+                + "    else if ( $o.getPriority() == 2 )\n      ship( $o );\n"
                 + "    else\n      hold( $o );\n"
                 + "    afterChain();\n");
         assertStable(out);
@@ -92,7 +90,7 @@ class FormatterConsequenceIfElseTest {
                 "    if( $o.isUrgent() ) {\n    expedite( $o );\n    } else\n    ship( $o );"));
 
         assertThat(out).contains(
-                "    if( $o.isUrgent() ) {\n      expedite( $o );\n    } else\n      ship( $o );\n");
+                "    if ( $o.isUrgent() ) {\n      expedite( $o );\n    } else\n      ship( $o );\n");
         assertStable(out);
     }
 
@@ -104,7 +102,7 @@ class FormatterConsequenceIfElseTest {
                 "    if( $o.isUrgent() )\n    expedite( $o );\n    else {\n    ship( $o );\n    }"));
 
         assertThat(out).contains(
-                "    if( $o.isUrgent() )\n      expedite( $o );\n    else {\n      ship( $o );\n    }\n");
+                "    if ( $o.isUrgent() )\n      expedite( $o );\n    else {\n      ship( $o );\n    }\n");
         assertStable(out);
     }
 
@@ -115,10 +113,8 @@ class FormatterConsequenceIfElseTest {
         String out = DRLFormatter.format(rule(
                 "    if( $o.isActive() )\n    if( $o.isUrgent() )\n    expedite( $o );\n    afterChain();"));
 
-        // Inner consequence ("expedite") must be two levels in from base.
-        // afterChain must be back at the base depth.
         assertThat(out).contains(
-                "    if( $o.isActive() )\n      if( $o.isUrgent() )\n        expedite( $o );\n    afterChain();\n");
+                "    if ( $o.isActive() )\n      if ( $o.isUrgent() )\n        expedite( $o );\n    afterChain();\n");
         assertStable(out);
     }
 
@@ -130,7 +126,121 @@ class FormatterConsequenceIfElseTest {
                 "    if( $o.isActive() ) {\n    if( $o.isUrgent() )\n    expedite( $o );\n    ship( $o );\n    }"));
 
         assertThat(out).contains(
-                "    if( $o.isActive() ) {\n      if( $o.isUrgent() )\n        expedite( $o );\n      ship( $o );\n    }\n");
+                "    if ( $o.isActive() ) {\n      if ( $o.isUrgent() )\n        expedite( $o );\n      ship( $o );\n    }\n");
+        assertStable(out);
+    }
+
+    // ── 8. Allman-style next-line opening brace (Copilot Finding 1) ──────────
+
+    @Test
+    void allmanStyleBracedIfNextLineBrace() {
+        String out = DRLFormatter.format(rule(
+                "    if( $o.isUrgent() )\n    {\n    expedite( $o );\n    }\n    afterChain();"));
+
+        assertThat(out).contains(
+                "    if ( $o.isUrgent() )\n    {\n      expedite( $o );\n    }\n    afterChain();\n");
+        assertStable(out);
+    }
+
+    @Test
+    void allmanStyleBracedElseNextLineBrace() {
+        String out = DRLFormatter.format(rule(
+                "    if( $o.isUrgent() )\n    {\n    expedite( $o );\n    }\n"
+                + "    else\n    {\n    hold( $o );\n    }\n    afterChain();"));
+
+        assertThat(out).contains(
+                "    if ( $o.isUrgent() )\n    {\n      expedite( $o );\n    }\n"
+                + "    else\n    {\n      hold( $o );\n    }\n    afterChain();\n");
+        assertStable(out);
+    }
+
+    // ── 9. Retain outer context through nested braced bodies (Copilot Finding 2)
+
+    @Test
+    void nestedBracedIfInsideUnbracedIf() {
+        String out = DRLFormatter.format(rule(
+                "    if( $o.isActive() )\n    if( $o.isUrgent() ) {\n    expedite( $o );\n    }\n    afterChain();"));
+
+        assertThat(out).contains(
+                "    if ( $o.isActive() )\n      if ( $o.isUrgent() ) {\n        expedite( $o );\n      }\n    afterChain();\n");
+        assertStable(out);
+    }
+
+    // ── 10. Restore depth for all completed conditionals (Copilot Finding 3) ──
+
+    @Test
+    void nestedUnbracedIfElseRestoresDepthToRoot() {
+        String out = DRLFormatter.format(rule(
+                "    if( $o.isActive() )\n    if( $o.isUrgent() )\n    expedite( $o );\n"
+                + "    else\n    hold( $o );\n    afterChain();"));
+
+        assertThat(out).contains(
+                "    if ( $o.isActive() )\n      if ( $o.isUrgent() )\n        expedite( $o );\n"
+                + "      else\n        hold( $o );\n    afterChain();\n");
+        assertStable(out);
+    }
+
+    // ── 11. Unbraced loops (for and while) ───────────────────────────────────
+
+    @Test
+    void unbracedForLoopIndentsBody() {
+        String out = DRLFormatter.format(rule(
+                "    for( Object item : $o.getItems() )\n    process( item );\n    afterChain();"));
+
+        assertThat(out).contains(
+                "    for ( Object item : $o.getItems() )\n      process( item );\n    afterChain();\n");
+        assertStable(out);
+    }
+
+    @Test
+    void unbracedWhileLoopIndentsBody() {
+        String out = DRLFormatter.format(rule(
+                "    while( iter.hasNext() )\n    iter.next();\n    afterChain();"));
+
+        assertThat(out).contains(
+                "    while ( iter.hasNext() )\n      iter.next();\n    afterChain();\n");
+        assertStable(out);
+    }
+
+    @Test
+    void nestedUnbracedForInsideIf() {
+        String out = DRLFormatter.format(rule(
+                "    if( $o.isActive() )\n    for( Object item : $o.getItems() )\n    process( item );\n    afterChain();"));
+
+        assertThat(out).contains(
+                "    if ( $o.isActive() )\n      for ( Object item : $o.getItems() )\n        process( item );\n    afterChain();\n");
+        assertStable(out);
+    }
+
+    // ── 12. Deeper nested braced/Allman combinations ─────────────────────────
+
+    @Test
+    void nestedAllmanBracedIfInsideUnbracedIf() {
+        String out = DRLFormatter.format(rule(
+                "    if( $o.isActive() )\n    if( $o.isUrgent() )\n    {\n    expedite( $o );\n    }\n    afterChain();"));
+
+        assertThat(out).contains(
+                "    if ( $o.isActive() )\n      if ( $o.isUrgent() )\n      {\n        expedite( $o );\n      }\n    afterChain();\n");
+        assertStable(out);
+    }
+
+    @Test
+    void unbracedIfInsideNestedBracedBlockKeepsBlockDepth() {
+        String out = DRLFormatter.format(rule(
+                "    if( $o.isActive() )\n    if( $o.isUrgent() ) {\n    if( $o.isVip() )\n    expedite( $o );\n    notify( $o );\n    }\n    afterChain();"));
+
+        assertThat(out).contains(
+                "    if ( $o.isActive() )\n      if ( $o.isUrgent() ) {\n        if ( $o.isVip() )\n          expedite( $o );\n        notify( $o );\n      }\n    afterChain();\n");
+        assertStable(out);
+    }
+
+    @Test
+    void bracedIfElseInsideUnbracedIfRetainsOuterContext() {
+        String out = DRLFormatter.format(rule(
+                "    if( $o.isActive() )\n    if( $o.isUrgent() ) {\n    expedite( $o );\n    } else {\n    hold( $o );\n    }\n    afterChain();"));
+
+        assertThat(out).contains(
+                "    if ( $o.isActive() )\n      if ( $o.isUrgent() ) {\n        expedite( $o );\n      } else {\n        hold( $o );\n      }\n    afterChain();\n");
         assertStable(out);
     }
 }
