@@ -23,9 +23,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -115,74 +117,6 @@ public final class DRLLintHelper {
             Pattern.compile("^\\s*when\\b");
     private static final Pattern THEN_KEYWORD =
             Pattern.compile("^\\s*then\\b");
-
-    /** Represents a scanned rule or query block and whether it was properly closed. */
-    public static final class RuleBlock {
-        public final int startLine;
-        public final int endLine; // -1 if unclosed
-        public final int startCol;
-        public final boolean isQuery;
-
-        public RuleBlock(int startLine, int endLine, int startCol, boolean isQuery) {
-            this.startLine = startLine;
-            this.endLine = endLine;
-            this.startCol = startCol;
-            this.isQuery = isQuery;
-        }
-
-        public boolean isClosed() {
-            return endLine >= 0;
-        }
-    }
-
-    /**
-     * Scans {@code sanitized} text for rule and query blocks, tracking unclosed rules
-     * with a stack so unclosed rules do not prematurely swallow subsequent blocks.
-     */
-    public static List<RuleBlock> scanRuleBlocks(String sanitized) {
-        String[] lines = sanitized.split("\r?\n", -1);
-        List<RuleBlock> completed = new ArrayList<>();
-        List<RuleBlock> openRules = new ArrayList<>();
-        boolean inDeclare = false;
-
-        for (int i = 0; i < lines.length; i++) {
-            String raw = lines[i];
-            String trimmed = raw.trim();
-            if (trimmed.isEmpty()) {
-                continue;
-            }
-
-            Matcher rm = RULE_KEYWORD.matcher(trimmed);
-            if (rm.find()) {
-                inDeclare = false;
-                boolean isQuery = "query".equalsIgnoreCase(rm.group(1));
-                if (END_AT_END.matcher(trimmed).find() && trimmed.length() > rm.end()) {
-                    completed.add(new RuleBlock(i, i, firstNonWhitespaceCol(raw), isQuery));
-                } else {
-                    openRules.add(new RuleBlock(i, -1, firstNonWhitespaceCol(raw), isQuery));
-                }
-                continue;
-            }
-            if (DECLARE_KEYWORD.matcher(trimmed).find()) {
-                inDeclare = true;
-                continue;
-            }
-
-            boolean closes = END_AT_START.matcher(trimmed).find()
-                    || END_AT_END.matcher(trimmed).find();
-            if (closes) {
-                if (inDeclare) {
-                    inDeclare = false;
-                } else if (!openRules.isEmpty()) {
-                    RuleBlock open = openRules.remove(openRules.size() - 1);
-                    completed.add(new RuleBlock(open.startLine, i, open.startCol, open.isQuery));
-                }
-            }
-        }
-        completed.addAll(openRules);
-        completed.sort(java.util.Comparator.comparingInt(b -> b.startLine));
-        return completed;
-    }
     /** A bare pattern header opening its paren at end of line: {@code Person(}. */
     private static final Pattern PATTERN_HEADER_LINE = Pattern.compile(
             "^\\s*(?:(?:not|exists|forall)\\s+)?\\$?[A-Za-z_][\\w$]*\\s*\\(\\s*$",
@@ -196,12 +130,29 @@ public final class DRLLintHelper {
     }
 
     /**
+     * Builds the suppression index for {@code text} using the real lexer token
+     * stream when {@code @drl-lsp-lint:} directives are present, or returns an
+     * empty index with no parsing cost otherwise.
+     */
+    static DRLLintSuppression.SuppressionIndex suppressionFor(String text) {
+        if (text == null || !text.toLowerCase(Locale.ROOT).contains("@drl-lsp-lint:")) {
+            return new DRLLintSuppression.SuppressionIndex();
+        }
+        return DRLDiagnosticHelper.parse(text).suppression;
+    }
+
+    private static boolean isSuppressed(DRLLintSuppression.SuppressionIndex suppression,
+                                        String code, int line) {
+        return suppression != null && suppression.isSuppressed(code, line);
+    }
+
+    /**
      * Runs all enabled lint passes over {@code text} and returns their
      * combined diagnostics. Returns an empty list for null/empty input or
      * when every pass is disabled.
      */
     public static List<Diagnostic> lint(String text) {
-        return lint(text, DRLLintSuppression.parse(text));
+        return lint(text, suppressionFor(text));
     }
 
     /**
@@ -385,16 +336,18 @@ public final class DRLLintHelper {
     }
 
     /**
-     * Scans the WHEN sections of {@code sanitized} text for JavaBean getter
-     * calls eligible for MVEL property-access rewriting. Single source of
+     * Scans the WHEN sections of {@code sanitized} text for unsuppressed JavaBean
+     * getter calls eligible for MVEL property-access rewriting. Single source of
      * truth for both the diagnostic pass ({@link #lintMvelPropertyAccess}) and
      * the quick-fix edits ({@link #mvelPropertyAccessEdits}).
      *
      * <p>Covers both the explicit-receiver form ({@code $p.getCode()}) and the
      * bare constraint form ({@code getName() == "x"}). Skips
-     * {@code getClass()} and {@code Type.getX()} static calls.
+     * {@code getClass()} and {@code Type.getX()} static calls, and filters out
+     * suppressed lines before counting toward {@link #MAX_DIAGNOSTICS_PER_PASS}.
      */
-    static List<AccessorFinding> findLhsAccessorFindings(String sanitized) {
+    static List<AccessorFinding> findLhsAccessorFindings(String sanitized,
+                                                           DRLLintSuppression.SuppressionIndex suppression) {
         String[] lines = sanitized.split("\r?\n", -1);
         List<AccessorFinding> out = new ArrayList<>();
         boolean inWhen = false;
@@ -414,7 +367,7 @@ public final class DRLLintHelper {
                 inWhen = false;
                 continue;
             }
-            if (!inWhen) {
+            if (!inWhen || isSuppressed(suppression, CODE_MVEL_PROPERTY_ACCESS, i)) {
                 continue;
             }
 
@@ -461,10 +414,7 @@ public final class DRLLintHelper {
                                                            DiagnosticSeverity severity,
                                                            DRLLintSuppression.SuppressionIndex suppression) {
         List<Diagnostic> out = new ArrayList<>();
-        for (AccessorFinding f : findLhsAccessorFindings(sanitized)) {
-            if (suppression != null && suppression.isSuppressed(CODE_MVEL_PROPERTY_ACCESS, f.line)) {
-                continue;
-            }
+        for (AccessorFinding f : findLhsAccessorFindings(sanitized, suppression)) {
             Diagnostic d = new Diagnostic();
             d.setSeverity(severity);
             d.setSource(SOURCE);
@@ -487,13 +437,13 @@ public final class DRLLintHelper {
      * code-action quick-fix.
      */
     public static List<TextEdit> mvelPropertyAccessEdits(String text) {
-        return mvelPropertyAccessEdits(text, null);
+        return mvelPropertyAccessEdits(text, suppressionFor(text));
     }
 
     /**
      * Returns the {@link TextEdit}s that rewrite every unsuppressed flagged LHS getter call
-     * to MVEL property access ({@code getCode()} → {@code code}), taking suppression into account
-     * so suppressed getter calls are not rewritten by quick-fixes.
+     * to MVEL property access ({@code getCode()} → {@code code}), using a pre-built
+     * suppression index so suppressed getter calls are not rewritten by quick-fixes.
      */
     public static List<TextEdit> mvelPropertyAccessEdits(String text, DRLLintSuppression.SuppressionIndex suppression) {
         if (text == null || text.isEmpty()) {
@@ -501,10 +451,7 @@ public final class DRLLintHelper {
         }
         String sanitized = sanitize(text);
         List<TextEdit> out = new ArrayList<>();
-        for (AccessorFinding f : findLhsAccessorFindings(sanitized)) {
-            if (suppression != null && suppression.isSuppressed(CODE_MVEL_PROPERTY_ACCESS, f.line)) {
-                continue;
-            }
+        for (AccessorFinding f : findLhsAccessorFindings(sanitized, suppression)) {
             out.add(new TextEdit(
                     new Range(new Position(f.line, f.startCol), new Position(f.line, f.endCol)),
                     f.property));
@@ -796,6 +743,79 @@ public final class DRLLintHelper {
 
     // ── missing 'end' ────────────────────────────────────────────────────
 
+    /** Represents a scanned rule or query block and whether it was properly closed. */
+    static final class RuleBlock {
+        final int startLine;
+        final int endLine; // -1 if unclosed
+        final int startCol;
+        final boolean isQuery;
+
+        RuleBlock(int startLine, int endLine, int startCol, boolean isQuery) {
+            this.startLine = startLine;
+            this.endLine = endLine;
+            this.startCol = startCol;
+            this.isQuery = isQuery;
+        }
+
+        boolean isClosed() {
+            return endLine >= 0;
+        }
+    }
+
+    /**
+     * Scans {@code sanitized} text for {@code rule}/{@code query} blocks,
+     * tracking open rules with a stack so unclosed rules do not prematurely
+     * swallow subsequent blocks. {@code declare} blocks are tracked separately
+     * so their {@code end} doesn't close a rule; a declare block left unclosed
+     * does not suppress tracking of subsequent rules (a {@code rule} keyword
+     * cannot legally appear inside {@code declare}, so it implicitly
+     * terminates the tracking of one).
+     */
+    static List<RuleBlock> scanRuleBlocks(String sanitized) {
+        String[] lines = sanitized.split("\r?\n", -1);
+        List<RuleBlock> completed = new ArrayList<>();
+        List<RuleBlock> openRules = new ArrayList<>();
+        boolean inDeclare = false;
+
+        for (int i = 0; i < lines.length; i++) {
+            String raw = lines[i];
+            String trimmed = raw.trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+
+            Matcher rm = RULE_KEYWORD.matcher(trimmed);
+            if (rm.find()) {
+                inDeclare = false;
+                boolean isQuery = "query".equalsIgnoreCase(rm.group(1));
+                if (END_AT_END.matcher(trimmed).find() && trimmed.length() > rm.end()) {
+                    completed.add(new RuleBlock(i, i, firstNonWhitespaceCol(raw), isQuery));
+                } else {
+                    openRules.add(new RuleBlock(i, -1, firstNonWhitespaceCol(raw), isQuery));
+                }
+                continue;
+            }
+            if (DECLARE_KEYWORD.matcher(trimmed).find()) {
+                inDeclare = true;
+                continue;
+            }
+
+            boolean closes = END_AT_START.matcher(trimmed).find()
+                    || END_AT_END.matcher(trimmed).find();
+            if (closes) {
+                if (inDeclare) {
+                    inDeclare = false;
+                } else if (!openRules.isEmpty()) {
+                    RuleBlock open = openRules.remove(openRules.size() - 1);
+                    completed.add(new RuleBlock(open.startLine, i, open.startCol, open.isQuery));
+                }
+            }
+        }
+        completed.addAll(openRules);
+        completed.sort(Comparator.comparingInt(b -> b.startLine));
+        return completed;
+    }
+
     /**
      * Reports {@code rule}/{@code query} blocks that are never closed with
      * {@code end}. Uses {@link #scanRuleBlocks} to track open rules with a stack,
@@ -845,9 +865,20 @@ public final class DRLLintHelper {
     public static List<Diagnostic> lintUnknownTypes(String text, Path documentPath,
                                                     Map<Path, String> openFiles, ClassIndex classIndex,
                                                     ClassMemberIndex memberIndex, boolean classpathResolved) {
-        return lintUnknownTypes(text, documentPath, openFiles, classIndex, memberIndex, classpathResolved, DRLLintSuppression.parse(text));
+        if (text == null || text.isEmpty()) {
+            return Collections.emptyList();
+        }
+        if (text.toLowerCase(Locale.ROOT).contains("@drl-lsp-lint:")) {
+            DRLDiagnosticHelper.Parsed parsed = DRLDiagnosticHelper.parse(text);
+            return lintUnknownTypes(text, parsed.compilationUnit, documentPath,
+                    openFiles, classIndex, memberIndex, classpathResolved, parsed.suppression);
+        }
+        return lintUnknownTypes(text, DRLParsers.silent(text).compilationUnit(), documentPath,
+                openFiles, classIndex, memberIndex, classpathResolved,
+                new DRLLintSuppression.SuppressionIndex());
     }
 
+    /** Suppression-aware overload of {@link #lintUnknownTypes(String, Path, Map, ClassIndex, ClassMemberIndex, boolean)}. */
     public static List<Diagnostic> lintUnknownTypes(String text, Path documentPath,
                                                     Map<Path, String> openFiles, ClassIndex classIndex,
                                                     ClassMemberIndex memberIndex, boolean classpathResolved,
@@ -859,13 +890,48 @@ public final class DRLLintHelper {
                 openFiles, classIndex, memberIndex, classpathResolved, suppression);
     }
 
+    /**
+     * Flags type references that resolve to no known type and, for likely typos
+     * (within bounded Levenshtein ≤ 2 of a known name), suggests the right one.
+     * Candidates come from three sources:
+     * <ul>
+     *   <li>pattern object types, read from the parse tree (so nested
+     *       {@code exists}/{@code not}/{@code from}/{@code accumulate} patterns
+     *       are covered);</li>
+     *   <li>upper-case-led qualified references in LHS constraints, e.g.
+     *       {@code Pet.Dog.name} — the head type is
+     *       resolved, then the first upper-case member segment is verified
+     *       against the head's reflected members (enum constants, fields, nested
+     *       types); lower-case property segments are not chased;</li>
+     *   <li>{@code new T(...)} in the consequence, matched by regex — the RHS is
+     *       lexed into opaque chunks the grammar does not structure.</li>
+     * </ul>
+     * A type is known when it is a declared type or resolves via
+     * {@link DRLCompletionHelper#resolveFqcn} (imports, wildcard imports, the
+     * class index, or {@code java.lang}) — the same resolution hover, completion
+     * and go-to-definition use. The caller supplies the parsed {@code cu}
+     * (shared with the syntax pass) and it is reused here for declared-type
+     * extraction. Self-gated by {@code drools.lsp.lint.unknownTypes}
+     * (default {@code warning}; {@code off} disables).
+     *
+     * @param cu                the parsed compilation unit (shared with the syntax pass); may be {@code null}
+     * @param documentPath      document path for sibling declared-type lookup; may be {@code null}
+     * @param openFiles         open unsaved sibling buffers, so cross-file declares count; may be empty
+     * @param classIndex        resolved classpath index, for type resolution and suggestions
+     * @param memberIndex       member reflection, for verifying classpath qualified-reference members
+     * @param classpathResolved whether the project classpath has resolved; when {@code false}, only
+     *                          checks derivable from the DRL alone run (declared types and declared-enum
+     *                          members), since a non-declared name can't be confirmed unknown without it
+     */
     public static List<Diagnostic> lintUnknownTypes(String text, DRL10Parser.CompilationUnitContext cu,
                                                     Path documentPath, Map<Path, String> openFiles,
                                                     ClassIndex classIndex, ClassMemberIndex memberIndex,
                                                     boolean classpathResolved) {
-        return lintUnknownTypes(text, cu, documentPath, openFiles, classIndex, memberIndex, classpathResolved, DRLLintSuppression.parse(text));
+        return lintUnknownTypes(text, cu, documentPath, openFiles, classIndex, memberIndex,
+                classpathResolved, suppressionFor(text));
     }
 
+    /** Suppression-aware overload of {@link #lintUnknownTypes(String, DRL10Parser.CompilationUnitContext, Path, Map, ClassIndex, ClassMemberIndex, boolean)}. */
     public static List<Diagnostic> lintUnknownTypes(String text, DRL10Parser.CompilationUnitContext cu,
                                                     Path documentPath, Map<Path, String> openFiles,
                                                     ClassIndex classIndex, ClassMemberIndex memberIndex,

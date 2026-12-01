@@ -27,13 +27,20 @@ import java.util.Set;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.drools.completion.ClassIndex;
+import org.drools.completion.DRLLintSuppression;
 import org.drools.formatter.FormatterOptions;
 import org.eclipse.lsp4j.CodeAction;
+import org.eclipse.lsp4j.CodeActionContext;
+import org.eclipse.lsp4j.CodeActionParams;
 import org.eclipse.lsp4j.Command;
 import org.eclipse.lsp4j.CompletionItem;
 import org.eclipse.lsp4j.CompletionParams;
 import org.eclipse.lsp4j.DefinitionParams;
 import org.eclipse.lsp4j.DidChangeConfigurationParams;
+import org.eclipse.lsp4j.DidChangeTextDocumentParams;
+import org.eclipse.lsp4j.DidCloseTextDocumentParams;
+import org.eclipse.lsp4j.TextDocumentContentChangeEvent;
+import org.eclipse.lsp4j.VersionedTextDocumentIdentifier;
 import org.eclipse.lsp4j.DocumentDiagnosticParams;
 import org.eclipse.lsp4j.DocumentDiagnosticReport;
 import org.eclipse.lsp4j.DocumentFormattingParams;
@@ -719,5 +726,63 @@ class DroolsLspDocumentServiceTest {
 
         assertThat(DroolsLspDocumentService.buildDeprecatedConstructActions("myDocument", List.of(d)))
                 .isEmpty();
+    }
+
+    @Test
+    void validateCachesSuppressionIndexAndCodeActionReusesIt() throws Exception {
+        String prop = "drools.lsp.lint.mvelPropertyAccess";
+        String prev = System.getProperty(prop);
+        try {
+            System.setProperty(prop, "warning");
+            String text = """
+                    package p;
+                    rule R
+                      when
+                        Person( getName() == "John" ) // @drl-lsp-lint:disable-line mvel-property-access
+                        Person( getAge() > 20 )
+                        Person( getScore() > 10 )
+                      then
+                    end
+                    """;
+            DroolsLspDocumentService service = getDroolsLspDocumentService(text);
+
+            // validate() parses once and caches the SuppressionIndex for codeAction()
+            service.validate("myDocument");
+            DRLLintSuppression.SuppressionIndex cached = service.getCachedSuppressionForTest("myDocument");
+            assertThat(cached).isNotNull();
+
+            // Cursor on suppressed getName() line (line 3): no per-line fix; "convert all" only edits age & score
+            CodeActionParams paramsOnSuppressed = new CodeActionParams(
+                    new TextDocumentIdentifier("myDocument"),
+                    new Range(new Position(3, 12), new Position(3, 21)),
+                    new CodeActionContext(List.of()));
+            List<Either<Command, CodeAction>> actions = service.codeAction(paramsOnSuppressed).get();
+            assertThat(actions).singleElement().satisfies(either -> {
+                CodeAction all = either.getRight();
+                assertThat(all.getTitle()).contains("Convert all");
+                assertThat(all.getEdit().getChanges().get("myDocument"))
+                        .extracting(TextEdit::getNewText)
+                        .containsExactly("age", "score");
+            });
+            // Cache entry remains the exact instance populated by validate()
+            assertThat(service.getCachedSuppressionForTest("myDocument")).isSameAs(cached);
+
+            // Editing the document invalidates the stale cached index; closing removes it
+            DidChangeTextDocumentParams change = new DidChangeTextDocumentParams();
+            change.setTextDocument(new VersionedTextDocumentIdentifier("myDocument", 2));
+            change.setContentChanges(List.of(new TextDocumentContentChangeEvent(
+                    "package p;\nrule R when Person( getAge() > 20 ) then end\n")));
+            service.didChange(change);
+            assertThat(service.getCachedSuppressionForTest("myDocument")).isNull();
+
+            service.didClose(new DidCloseTextDocumentParams(new TextDocumentIdentifier("myDocument")));
+            assertThat(service.getCachedSuppressionForTest("myDocument")).isNull();
+        } finally {
+            if (prev == null) {
+                System.clearProperty(prop);
+            } else {
+                System.setProperty(prop, prev);
+            }
+        }
     }
 }

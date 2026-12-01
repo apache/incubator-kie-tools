@@ -21,6 +21,7 @@ package org.drools.completion;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -30,10 +31,8 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.Token;
 import org.drools.drl.parser.antlr4.DRL10Lexer;
-import org.drools.drl.parser.antlr4.DRL10ParserHelper;
 import org.eclipse.lsp4j.Diagnostic;
 import org.eclipse.lsp4j.DiagnosticSeverity;
 import org.eclipse.lsp4j.Position;
@@ -41,7 +40,7 @@ import org.eclipse.lsp4j.Range;
 
 /**
  * Parses in-source linter suppression directives under the {@code @drl-lsp-lint}
- * namespace from ANTLR comment tokens and filters out suppressed diagnostics.
+ * namespace from ANTLR comment tokens into a {@link SuppressionIndex}.
  *
  * <p>Supported directives:
  * <ul>
@@ -55,13 +54,15 @@ import org.eclipse.lsp4j.Range;
  *
  * <p>Directives apply strictly to {@code drools-lint}, {@code drools-type}, and
  * {@code drools-deprecated} diagnostics. Parser/syntax errors ({@code drools-drl-parser})
- * and compiler diagnostics ({@code drools}) are never suppressed.
+ * and compiler diagnostics ({@code drools}) do not consult {@link SuppressionIndex}
+ * and are never suppressed.
  */
 public final class DRLLintSuppression {
 
     private static final Pattern DIRECTIVE_PATTERN = Pattern.compile("(?i)@drl-lsp-lint:([a-zA-Z0-9_-]+)");
+    private static final Pattern CODE_PATTERN = Pattern.compile("[a-zA-Z0-9_-]+");
 
-    public static final Set<String> VALID_ACTIONS = Set.of(
+    private static final Set<String> VALID_ACTIONS = Set.of(
             "disable-file",
             "disable-next-line",
             "disable-line",
@@ -70,7 +71,7 @@ public final class DRLLintSuppression {
             "enable"
     );
 
-    public static final Set<String> ALL_LINT_CODES = Set.of(
+    private static final Set<String> ALL_LINT_CODES = Set.of(
             DRLLintHelper.CODE_MISSING_END,
             DRLLintHelper.CODE_MISSING_SEPARATOR,
             DRLLintHelper.CODE_MISSING_SEMICOLON,
@@ -80,7 +81,7 @@ public final class DRLLintSuppression {
             DRLLintHelper.CODE_UNKNOWN_MEMBER
     );
 
-    public static final Set<String> ALL_DEPRECATED_CODES = Set.of(
+    private static final Set<String> ALL_DEPRECATED_CODES = Set.of(
             DeprecatedConstructs.CODE_HALF_CONSTRAINT,
             DeprecatedConstructs.CODE_PATTERN_CONNECTIVE,
             DeprecatedConstructs.CODE_LHS_CONNECTIVE_ANNOTATION,
@@ -88,7 +89,7 @@ public final class DRLLintSuppression {
             DeprecatedConstructs.CODE_CUSTOM_OPERATOR
     );
 
-    public static final Set<String> ALL_KNOWN_CODES;
+    private static final Set<String> ALL_KNOWN_CODES;
     static {
         Set<String> all = new HashSet<>(ALL_LINT_CODES);
         all.addAll(ALL_DEPRECATED_CODES);
@@ -99,43 +100,7 @@ public final class DRLLintSuppression {
     }
 
     /**
-     * Filters {@code diagnostics} against any {@code @drl-lsp-lint} directives
-     * found in {@code text}. Diagnostics with sources other than {@code drools-lint},
-     * {@code drools-type}, or {@code drools-deprecated} are never dropped.
-     */
-    public static List<Diagnostic> filter(List<Diagnostic> diagnostics, String text) {
-        if (diagnostics == null || diagnostics.isEmpty() || text == null || text.isEmpty()) {
-            return diagnostics;
-        }
-        SuppressionIndex index = parse(text);
-        if (!index.hasAnySuppression()) {
-            return diagnostics;
-        }
-        List<Diagnostic> filtered = new ArrayList<>(diagnostics.size());
-        for (Diagnostic d : diagnostics) {
-            if (!index.isSuppressed(d)) {
-                filtered.add(d);
-            }
-        }
-        return filtered;
-    }
-
-    /** Returns {@code true} if {@code source} is eligible for linter suppression. */
-    public static boolean isSuppressibleSource(String source) {
-        return DRLLintHelper.SOURCE.equals(source)
-                || DRLLintHelper.SOURCE_TYPE.equals(source)
-                || DeprecatedConstructs.SOURCE.equals(source);
-    }
-
-    /**
-     * Parses suppression directives from {@code text} by tokenizing comments.
-     */
-    public static SuppressionIndex parse(String text) {
-        return SuppressionIndex.parse(text);
-    }
-
-    /**
-     * Parses suppression directives from pre-existing {@code tokens} and {@code text}.
+     * Parses suppression directives from pre-lexed {@code tokens} and {@code text}.
      */
     public static SuppressionIndex parse(List<Token> tokens, String text) {
         return SuppressionIndex.parse(tokens, text);
@@ -276,10 +241,6 @@ public final class DRLLintSuppression {
         private final List<Diagnostic> directiveDiagnostics = new ArrayList<>();
         private boolean hasAnySuppression = false;
 
-        public boolean hasAnySuppression() {
-            return hasAnySuppression;
-        }
-
         public List<Diagnostic> getDirectiveDiagnostics() {
             return Collections.unmodifiableList(directiveDiagnostics);
         }
@@ -296,42 +257,7 @@ public final class DRLLintSuppression {
                 return true;
             }
             RegionState region = lineRegions.get(line);
-            if (region != null && region.isSuppressed(code)) {
-                return true;
-            }
-            return false;
-        }
-
-        public boolean isSuppressed(Diagnostic d) {
-            if (d == null || !hasAnySuppression) {
-                return false;
-            }
-            if (!isSuppressibleSource(d.getSource())) {
-                return false;
-            }
-            String code = null;
-            if (d.getCode() != null) {
-                if (d.getCode().isLeft()) {
-                    code = d.getCode().getLeft();
-                } else if (d.getCode().isRight()) {
-                    code = String.valueOf(d.getCode().getRight());
-                }
-            }
-
-            if (d.getRange() != null && d.getRange().getStart() != null) {
-                int startLine = d.getRange().getStart().getLine();
-                if (isSuppressed(code, startLine)) {
-                    return true;
-                }
-                if (d.getRange().getEnd() != null) {
-                    int endLine = d.getRange().getEnd().getLine();
-                    if (endLine != startLine && isSuppressed(code, endLine)) {
-                        return true;
-                    }
-                }
-                return false;
-            }
-            return isSuppressed(code, 0);
+            return region != null && region.isSuppressed(code);
         }
 
         private static boolean matches(Set<String> set, String code) {
@@ -344,30 +270,13 @@ public final class DRLLintSuppression {
             return code != null && set.contains(code.toLowerCase(Locale.ROOT));
         }
 
-        public static SuppressionIndex parse(String text) {
-            if (text == null || text.isEmpty()) {
-                return new SuppressionIndex();
-            }
-            if (!text.toLowerCase(Locale.ROOT).contains("@drl-lsp-lint:")) {
-                return new SuppressionIndex();
-            }
-            CommonTokenStream stream = (CommonTokenStream) DRL10ParserHelper.createDrlParser(text).getTokenStream();
-            stream.fill();
-            return parse(stream.getTokens(), text);
-        }
-
-        public static SuppressionIndex parse(List<Token> tokens, String text) {
+        static SuppressionIndex parse(List<Token> tokens, String text) {
             SuppressionIndex index = new SuppressionIndex();
-            if (text == null || text.isEmpty()) {
+            if (tokens == null || tokens.isEmpty() || text == null || text.isEmpty()) {
                 return index;
             }
             if (!text.toLowerCase(Locale.ROOT).contains("@drl-lsp-lint:")) {
                 return index;
-            }
-            if (tokens == null || tokens.isEmpty()) {
-                CommonTokenStream stream = (CommonTokenStream) DRL10ParserHelper.createDrlParser(text).getTokenStream();
-                stream.fill();
-                tokens = stream.getTokens();
             }
 
             String sanitized = DRLLintHelper.sanitize(text);
@@ -439,7 +348,7 @@ public final class DRLLintSuppression {
                     int idxDash = slice.indexOf("--");
                     String codePart = (idxDash >= 0) ? slice.substring(0, idxDash) : slice;
 
-                    Matcher codeMatcher = Pattern.compile("[a-zA-Z0-9_-]+").matcher(codePart);
+                    Matcher codeMatcher = CODE_PATTERN.matcher(codePart);
                     Set<String> validCodes = new HashSet<>();
                     boolean foundAnyCode = false;
                     while (codeMatcher.find()) {
@@ -474,7 +383,7 @@ public final class DRLLintSuppression {
                 }
             }
 
-            directives.sort(java.util.Comparator.comparingInt(d -> d.directiveLine));
+            directives.sort(Comparator.comparingInt(d -> d.directiveLine));
 
             Map<Integer, List<ParsedDirective>> directivesByLine = new HashMap<>();
             for (ParsedDirective d : directives) {
