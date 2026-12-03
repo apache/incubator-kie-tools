@@ -5,7 +5,8 @@ packages:
 overrides:
   # CVE-2026-15195: Prototype pollution in Pointer.set. Fixed in 15.3.6.
   "@apidevtools/swagger-parser>@apidevtools/json-schema-ref-parser": "^15.3.6"
-  "cross-spawn": "^7.0.6"
+  # CVE-2026-137199 (High): Windows command injection when spawning batch files.
+  "cross-spawn": "^7.1.2"
   "d3-color": "3.1.0"
   "graphql": "14.3.1"
   # CVE-2026-33750: Fix security vulnerability in brace-expansion
