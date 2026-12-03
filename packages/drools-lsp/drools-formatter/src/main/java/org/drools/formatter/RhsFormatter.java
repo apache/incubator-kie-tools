@@ -45,6 +45,9 @@ import org.drools.drl.parser.antlr4.DRL10Parser;
  *       (including trailing {@code );}) would exceed the line limit is marked.
  *       Marked groups get one argument per line with the closing {@code )}
  *       on its own line at the same indent as the opening.</li>
+ *   <li>{@code emitRhsStatementInBlock} tracks unbraced {@code if}/{@code else if}/
+ *       {@code else}/{@code for}/{@code while} headers so their single-statement
+ *       consequences are indented one level deeper, matching standard Java indentation rules.</li>
  * </ul>
  */
 final class RhsFormatter {
@@ -55,6 +58,37 @@ final class RhsFormatter {
   // next label in the same block or at the block's own "}" — never by a "}"
   // that closes a nested if, loop or switch.
   private final Deque<Integer> caseBumps = new ArrayDeque<>();
+
+  /**
+   * Tracks a pending unbraced control-flow header ({@code if}, {@code else if},
+   * {@code else}, {@code for}, {@code while}) waiting for its single-statement
+   * consequence to be emitted.
+   *
+   * <p>{@code baseDepth} is the indentation level at which the header itself
+   * was emitted; the consequence runs at {@code baseDepth + 1}. Once the
+   * consequence statement has been emitted, {@code consequenceDone} is set to
+   * {@code true}. At that point the context waits to either be claimed by a
+   * matching {@code else} clause (if {@code canTakeElse} is {@code true}) or
+   * to be popped so depth is restored before the next sibling statement.
+   */
+  private static final class ControlContext {
+    final int baseDepth;
+    final int blockDepth;
+    /** True for {@code if} and {@code else if}; false for {@code else}, {@code for}, {@code while}. */
+    final boolean canTakeElse;
+    boolean consequenceDone;
+
+    ControlContext(int baseDepth, int blockDepth, boolean canTakeElse) {
+      this.baseDepth = baseDepth;
+      this.blockDepth = blockDepth;
+      this.canTakeElse = canTakeElse;
+      this.consequenceDone = false;
+    }
+  }
+
+  // Stack of pending unbraced control headers whose single-statement
+  // consequence has not yet been fully emitted and unwound.
+  private final Deque<ControlContext> controlStack = new ArrayDeque<>();
 
   RhsFormatter(Emitter e) {
     this.e = e;
@@ -84,6 +118,7 @@ final class RhsFormatter {
   private void emitConsequenceBody(DRL10Parser.ConsequenceBodyContext ctx) {
     if (ctx == null || ctx.getChildCount() == 0) return;
     caseBumps.clear();
+    controlStack.clear();
 
     int startIdx = ctx.getStart().getTokenIndex();
     int stopIdx = ctx.getStop().getTokenIndex();
@@ -160,8 +195,12 @@ final class RhsFormatter {
   }
 
   /**
-   * Wrapper around {@link #emitRhsStatement} that manages brace-depth and
-   * case/default label splitting so that switch blocks are formatted as:
+   * Wrapper around {@link #emitRhsStatement} that manages brace-depth,
+   * case/default label splitting, and unbraced {@code if}/{@code else if}/
+   * {@code else} indentation so that consequence bodies are formatted using
+   * standard Java indentation rules.
+   *
+   * <p>Switch blocks are formatted as:
    * <pre>
    *   switch( x )
    *   {
@@ -171,10 +210,23 @@ final class RhsFormatter {
    *       value = ...;
    *   }
    * </pre>
-   * Rules:
+   *
+   * <p>Unbraced {@code if}/{@code else if}/{@code else} chains are indented as:
+   * <pre>
+   *   if ( cond )
+   *     doSomething();
+   *   else if ( other )
+   *     doOther();
+   *   else
+   *     doDefault();
+   *   afterChain();
+   * </pre>
+   *
+   * <p>Rules:
    * <ul>
    *   <li>Statement starting with {@code }} → unwind the case bump of the block
-   *       being closed, then decrement depth before emit.</li>
+   *       being closed, then decrement depth before emit. Also pops any completed
+   *       {@code if} contexts whose braced block is now closing.</li>
    *   <li>Statement ending with {@code {} → increment depth after emit and open
    *       a block with no case bump yet.</li>
    *   <li>Statement starting with {@code case} or {@code default} → unwind the
@@ -182,6 +234,14 @@ final class RhsFormatter {
    *       {@code :}: a label with its consequence on the same line is emitted
    *       label, consequence one level deeper, depth restored; a label alone
    *       bumps the block by 1 for the statements that follow.</li>
+   *   <li>Statement that is an unbraced {@code if}/{@code else if}/{@code else}/
+   *       {@code for}/{@code while} header → push a {@link ControlContext} and increment
+   *       depth so the next statement (the single-statement consequence) is emitted
+   *       one level in.</li>
+   *   <li>An {@code else} or {@code else if} clause → restore depth to the base
+   *       depth of the matching {@code if} context before emitting the clause.</li>
+   *   <li>Any other statement → pop completed {@link ControlContext} entries, restoring
+   *       depth to where it was before the unbraced chain began.</li>
    * </ul>
    */
   private void emitRhsStatementInBlock(List<String> toks) {
@@ -189,13 +249,28 @@ final class RhsFormatter {
 
     String first = toks.get(0);
     String last  = toks.get(toks.size() - 1);
+    boolean isStandaloneOpenBrace = toks.size() == 1 && first.equals("{");
+
+    // ── Step 1: depth adjustments before emitting ────────────────────────────
 
     if (first.equals("}")) {
+      popCompletedControlContexts(caseBumps.size());
       e.depth -= caseBumps.isEmpty() ? 0 : caseBumps.pop();
       e.depth--;
+    } else if (startsLikeElse(toks)) {
+      alignDepthForElse();
+    } else if (isStandaloneOpenBrace
+        && !controlStack.isEmpty()
+        && !controlStack.peek().consequenceDone
+        && controlStack.peek().blockDepth == caseBumps.size()) {
+      // Standalone opening brace on the next line (Allman style):
+      // align the brace to the header's baseDepth before emit.
+      e.depth = controlStack.peek().baseDepth;
+    } else {
+      popCompletedControlContexts(caseBumps.size());
     }
 
-    // case / default label splitting.
+    // ── Step 2: case / default label splitting ───────────────────────────────
     // Handles: "case", "default" (separate tokens) and "default:" (fused token).
     if (isCaseLabelStart(first)) {
       e.depth -= currentCaseBump();
@@ -220,16 +295,162 @@ final class RhsFormatter {
       return;
     }
 
+    // ── Step 3: emit ─────────────────────────────────────────────────────────
     emitRhsStatement(toks);
 
+    // ── Step 4: depth adjustments after emitting ─────────────────────────────
     if (last.equals("{")) {
+      if (isStandaloneOpenBrace
+          && !controlStack.isEmpty()
+          && !controlStack.peek().consequenceDone
+          && controlStack.peek().blockDepth == caseBumps.size()) {
+        ControlContext ctx = controlStack.pop();
+        e.depth = ctx.baseDepth;
+      }
       openBlock();
+    } else if (isUnbracedControlHeader(toks)) {
+      boolean canTakeElse = canTakeElse(toks);
+      controlStack.push(new ControlContext(e.depth, caseBumps.size(), canTakeElse));
+      e.depth++;
+    } else {
+      // Statement (or closed braced block) was a consequence body (or ordinary sibling).
+      // Only complete contexts belonging to the current brace nesting depth so nested
+      // braced bodies do not prematurely unwind enclosing unbraced headers.
+      if (!controlStack.isEmpty() && controlStack.peek().blockDepth == caseBumps.size()) {
+        int targetDepth = e.depth;
+        for (ControlContext ctx : controlStack) {
+          if (ctx.blockDepth != caseBumps.size()) {
+            break;
+          }
+          ctx.consequenceDone = true;
+          targetDepth = ctx.baseDepth;
+        }
+        e.depth = targetDepth;
+      }
     }
   }
 
   private void openBlock() {
     e.depth++;
     caseBumps.push(0);
+  }
+
+  // ── Control context helpers ───────────────────────────────────────────────
+
+  /**
+   * Pop completed {@link ControlContext} entries at {@code blockDepth} from the
+   * top of the stack, restoring {@code e.depth} appropriately.
+   */
+  private void popCompletedControlContexts(int blockDepth) {
+    int targetDepth = -1;
+    while (!controlStack.isEmpty()
+        && controlStack.peek().blockDepth == blockDepth
+        && controlStack.peek().consequenceDone) {
+      targetDepth = controlStack.pop().baseDepth;
+    }
+    if (targetDepth >= 0) {
+      if (controlStack.isEmpty() || controlStack.peek().blockDepth != blockDepth) {
+        e.depth = targetDepth;
+      } else {
+        e.depth = controlStack.peek().baseDepth + 1;
+      }
+    }
+  }
+
+  /**
+   * Align {@code e.depth} to the base depth of the innermost {@link ControlContext}
+   * that can still take an {@code else} clause ({@code consequenceDone == true}
+   * and {@code canTakeElse == true}). Pops any intervening completed contexts
+   * that cannot take an else.
+   */
+  private void alignDepthForElse() {
+    int blockDepth = caseBumps.size();
+    // First pop any contexts at the current block depth that are done and cannot take an else.
+    while (!controlStack.isEmpty()
+        && controlStack.peek().blockDepth == blockDepth
+        && controlStack.peek().consequenceDone
+        && !controlStack.peek().canTakeElse) {
+      controlStack.pop();
+    }
+    // If the top is a completed context that can take an else, align to it.
+    if (!controlStack.isEmpty()
+        && controlStack.peek().blockDepth == blockDepth
+        && controlStack.peek().consequenceDone
+        && controlStack.peek().canTakeElse) {
+      e.depth = controlStack.peek().baseDepth;
+      // The else will become the new header; remove the matched context so the
+      // else's own ControlContext replaces it.
+      controlStack.pop();
+    }
+  }
+
+  /**
+   * Returns {@code true} if {@code toks} represents an unbraced control header
+   * ({@code if}, {@code else if}, {@code else}, {@code for}, {@code while})
+   * that expects exactly one statement as its body, without an opening {@code {}.
+   */
+  private boolean isUnbracedControlHeader(List<String> toks) {
+    if (toks.isEmpty()) return false;
+    String last = toks.get(toks.size() - 1);
+    // A header never ends with a block opener, terminator, or comma.
+    if (last.equals("{") || last.equals(";") || last.equals(",")) return false;
+
+    String first = toks.get(0);
+
+    // "if ( ... )"
+    if ("if".equals(first) && ")".equals(last)) return true;
+
+    // "for ( ... )"
+    if ("for".equals(first) && ")".equals(last)) return true;
+
+    // "while ( ... )"
+    if ("while".equals(first) && ")".equals(last)) return true;
+
+    // "else" (standalone)
+    if ("else".equals(first) && toks.size() == 1) return true;
+
+    // "else if ( ... )"
+    if ("else".equals(first) && toks.size() >= 2 && "if".equals(toks.get(1))
+        && ")".equals(last)) return true;
+
+    // "} else" or "} else if ( ... )"
+    if ("}".equals(first) && toks.size() >= 2 && "else".equals(toks.get(1))) {
+      if (toks.size() == 2) return true; // "} else"
+      if (toks.size() >= 3 && "if".equals(toks.get(2)) && ")".equals(last)) return true;
+    }
+
+    return false;
+  }
+
+  /**
+   * Returns {@code true} when the unbraced header represented by {@code toks}
+   * can be followed by an {@code else} clause (i.e. an {@code if} or {@code else if}).
+   */
+  private boolean canTakeElse(List<String> toks) {
+    if (toks.isEmpty()) return false;
+    String first = toks.get(0);
+    // "if (...)"
+    if ("if".equals(first)) return true;
+    // "else if (...)"
+    if ("else".equals(first) && toks.size() >= 2 && "if".equals(toks.get(1))) return true;
+    // "} else if (...)"
+    if ("}".equals(first) && toks.size() >= 3
+        && "else".equals(toks.get(1)) && "if".equals(toks.get(2))) return true;
+    return false;
+  }
+
+  /**
+   * Returns {@code true} if the statement starts with an {@code else} clause
+   * (possibly preceded by {@code }}).
+   * Covers: {@code "else"}, {@code "else if (...)"}, {@code "} else"},
+   * {@code "} else if (...)"}.
+   */
+  private boolean startsLikeElse(List<String> toks) {
+    if (toks.isEmpty()) return false;
+    String first = toks.get(0);
+    if ("else".equals(first)) return true;
+    if ("}".equals(first) && toks.size() >= 2 && "else".equals(toks.get(1))) return true;
+    return false;
   }
 
   private int currentCaseBump() {
