@@ -772,6 +772,15 @@ the cursor is inside it. By making it adimensional, that never happens.  */
   /* zoom is not supported by Playwright library */
   transform: scale(0.8);
 }
+/* Invisible bridge between the panel and the node, so the node doesn't lose its hover state while the mouse moves to the panel. */
+.kie-dmn-editor--data-type-node-panel::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 24px;
+}
 .kie-dmn-editor--data-type-node-panel .kie-dmn-editor--data-type-jump-to-definition {
   padding-right: 0px;
   background: none;
@@ -785,42 +794,32 @@ the cursor is inside it. By making it adimensional, that never happens.  */
 }
 
 /* Customizing some patternfly components is hard... */
-.kie-dmn-editor--data-type-node-panel > div > div:first-of-type > div:first-of-type > div:first-of-type > button,
-.kie-dmn-editor--data-type-node-panel > div > div:first-of-type > div:first-of-type > div:first-of-type span input,
-.kie-dmn-editor--data-type-node-panel > div > div:first-of-type > div:first-of-type > div:first-of-type,
-.kie-dmn-editor--data-type-node-panel > div > div:first-of-type > div:first-of-type,
 .kie-dmn-editor--data-type-node-panel > div > div:first-of-type > button,
 .kie-dmn-editor--data-type-node-panel > div > div:first-of-type,
-.kie-dmn-editor--data-type-node-panel > div {
+.kie-dmn-editor--data-type-node-panel > div,
+.kie-dmn-editor--data-type-node-panel .pf-v5-c-menu-toggle,
+.kie-dmn-editor--data-type-node-panel .pf-v5-c-menu-toggle input {
   border-radius: 999999px;
   outline: none;
-}
-.kie-dmn-editor--data-type-node-panel .pf-v5-c-select__toggle.pf-m-typeahead {
-  padding-left: 10px;
-}
-.kie-dmn-editor--data-type-node-panel .pf-v5-c-select__toggle-wrapper {
-  padding-left: 10px;
 }
 .kie-dmn-editor--data-type-node-panel > div {
   border: 1.25px solid black;
   background: white;
   box-shadow: 5px 5px 2px 0px rgb(127 127 127);
 }
-.kie-dmn-editor--data-type-node-panel .pf-v5-c-select__menu.pf-m-static {
+.kie-dmn-editor--data-type-node-panel .pf-v5-c-menu-toggle {
+  padding-left: 10px;
+  background: transparent;
+}
+.kie-dmn-editor--data-type-node-panel .pf-v5-c-menu {
   text-align: left;
   z-index: 999999;
 }
-.kie-dmn-editor--data-type-node-panel span {
-  height: 19px;
-}
-.kie-dmn-editor--data-type-node-panel span.pf-v5-c-select__toggle-typeahead {
-  height: auto;
-}
-.kie-dmn-editor--data-type-node-panel .pf-v5-c-button.pf-v5-c-select__toggle-button.pf-m-plain {
-  margin-left: 24px;
-}
 .kie-dmn-editor--data-type-node-panel .pf-v5-c-button.pf-m-control::after,
-.kie-dmn-editor--data-type-node-panel .pf-v5-c-select__toggle.pf-m-typeahead::before {
+.kie-dmn-editor--data-type-node-panel .pf-v5-c-menu-toggle::before,
+.kie-dmn-editor--data-type-node-panel .pf-v5-c-menu-toggle::after,
+.kie-dmn-editor--data-type-node-panel .pf-v5-c-text-input-group__text::before,
+.kie-dmn-editor--data-type-node-panel .pf-v5-c-text-input-group__text::after {
   border: 0;
 }
 /* edit button on decision and bkm nodes */
