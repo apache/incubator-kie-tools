@@ -24,7 +24,7 @@
     "lint": "run-script-if --bool \"$(build-env linters.run)\" --then \"kie-tools--eslint ./src\""
   },
   "dependencies": {
-    "@apidevtools/json-schema-ref-parser": "^15.3.6",
+    "@apidevtools/json-schema-ref-parser": "^16.1.1",
     "@kie-tools-core/react-hooks": "workspace:*",
     "@kie-tools/extended-services-api": "workspace:*",
     "@kie-tools/uniforms-patternfly": "workspace:*",
