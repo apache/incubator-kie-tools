@@ -51,6 +51,61 @@ Then upload a zip file containing the resources (DMN, BPMN, etc)
 
 - `curl -X POST -H "Content-Type: multipart/form-data" -F "myFile=@<ABSOLUTE_PATH_TO_YOUR_FILE>" 'http://localhost:8080/upload?apiKey=dev'`
 
+## Build your own image
+
+> **ℹ️ NOTE**
+>
+> Because this image bundles Quarkus, the Apache KIE project does not publish a convenience binary of it
+> (`docker.io/apache/incubator-kie-sandbox-dev-deployment-quarkus-blank-app`) at this time.
+> To use Dev Deployments on KIE Sandbox with Quarkus-based blank app, you need to build the image yourself, push it to a
+> registry your cluster can pull from, and point KIE Sandbox to it.
+
+### 1. Prerequisites
+
+- Everything listed in the root [README](../../README.md#build-from-source) (Node, pnpm, Java, Maven, etc.).
+- A working Docker or Podman setup. See ["Specifics # Container Images"](../../repo/MANUAL.md#specifics--container-images) if using Podman.
+- Network access to Maven Central, as the build pre-populates a local Maven repository with the Quarkus and Kogito dependencies.
+
+### 2. Build the image
+
+From the root of this repository:
+
+```bash
+export KIE_TOOLS_BUILD__buildContainerImages=true
+
+# Optional: customize where the image will be published. Defaults are shown in ./env/index.js.
+export DEV_DEPLOYMENT_QUARKUS_BLANK_APP_IMAGE__registry=<your-registry>   # e.g., quay.io
+export DEV_DEPLOYMENT_QUARKUS_BLANK_APP_IMAGE__account=<your-account>
+export DEV_DEPLOYMENT_QUARKUS_BLANK_APP_IMAGE__name=incubator-kie-sandbox-dev-deployment-quarkus-blank-app
+export DEV_DEPLOYMENT_QUARKUS_BLANK_APP_IMAGE__buildTag=<your-tag>
+
+pnpm bootstrap -F @kie-tools/dev-deployment-quarkus-blank-app-image...
+pnpm -F @kie-tools/dev-deployment-quarkus-blank-app-image... build:prod
+```
+
+This builds the `dev-deployment-base-image` and `dev-deployment-quarkus-blank-app` dependencies, and then this image,
+tagging it as `<registry>/<account>/<name>:<buildTag>`.
+
+> The base image used in the `FROM` is `dev-deployment-base-image`, built from this repository. To use a different one, set `DEV_DEPLOYMENT_QUARKUS_BLANK_APP_IMAGE__builderImage`.
+
+### 3. Push the image
+
+```bash
+docker push <your-registry>/<your-account>/incubator-kie-sandbox-dev-deployment-quarkus-blank-app:<your-tag>
+```
+
+### 4. Use it in KIE Sandbox
+
+- **Building KIE Sandbox from source:** set the following variables before building `@kie-tools/online-editor`:
+
+  - `ONLINE_EDITOR__devDeploymentQuarkusBlankAppImageRegistry`
+  - `ONLINE_EDITOR__devDeploymentQuarkusBlankAppImageAccount`
+  - `ONLINE_EDITOR__devDeploymentQuarkusBlankAppImageName`
+  - `ONLINE_EDITOR__devDeploymentQuarkusBlankAppImageTag`
+
+- **Using the KIE Sandbox container image:** set `KIE_SANDBOX_DEV_DEPLOYMENT_QUARKUS_BLANK_APP_IMAGE_URL` to the image you pushed.
+  See ["Custom images for DMN Dev Deployments"](../kie-sandbox-webapp-image/README.md#custom-images-for-dmn-dev-deployments).
+
 ---
 
 Apache KIE (incubating) is an effort undergoing incubation at The Apache Software

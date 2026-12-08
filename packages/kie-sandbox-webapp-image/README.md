@@ -361,6 +361,10 @@ ENV KIE_SANDBOX_DEV_DEPLOYMENT_QUARKUS_BLANK_APP_IMAGE_URL="docker.io/apache/inc
 ENV KIE_SANDBOX_DEV_DEPLOYMENT_DMN_FORM_WEBAPP_IMAGE_URL="docker.io/apache/incubator-kie-sandbox0dev-deployment-dmn-form-webapp:latest"
 ```
 
+> **ℹ️ NOTE**
+>
+> The Quarkus Blank App image is not published as a convenience binary. See ["Build your own image"](../dev-deployment-quarkus-blank-app-image/README.md#build-your-own-image) for how to build it and set `KIE_SANDBOX_DEV_DEPLOYMENT_QUARKUS_BLANK_APP_IMAGE_URL` to it.
+
 ---
 
 Apache KIE (incubating) is an effort undergoing incubation at The Apache Software
