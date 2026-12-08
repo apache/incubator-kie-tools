@@ -109,12 +109,32 @@ pipeline {
                             # Fetch the approved RC tag
                             git fetch origin "refs/tags/${params.BASE_REF}:refs/tags/${params.BASE_REF}"
 
+                            # Peel the (annotated) RC tag to the commit it points to, so the final tag points at the
+                            # commit itself instead of being a nested tag.
+                            RC_COMMIT="\$(git rev-parse "${params.BASE_REF}^{commit}")"
+
+                            # Refuse to tag a commit that does not carry the release version.
+                            RC_PKG_VERSION="\$(git show "\${RC_COMMIT}:package.json" | grep -m1 '"version"' | cut -d'"' -f4)"
+                            if [[ "\${RC_PKG_VERSION}" != "${params.RELEASE_VERSION}" ]]; then
+                                echo "ERROR: ${params.BASE_REF} (\${RC_COMMIT:0:12}) has package.json version '\${RC_PKG_VERSION}', expected '${params.RELEASE_VERSION}'." >&2
+                                exit 1
+                            fi
+
                             # Create and push the final release tag pointing to the RC commit.
-                            # If a previous run already pushed it (e.g. it failed in a later stage), reuse it.
+                            # If a previous run already pushed it (e.g. it failed in a later stage), reuse it,
+                            # but only when it points to the same commit as the RC.
                             if git ls-remote --exit-code --tags origin "refs/tags/${params.RELEASE_VERSION}" >/dev/null 2>&1; then
-                                echo "Tag ${params.RELEASE_VERSION} already exists on origin, skipping tag creation"
+                                REMOTE_COMMIT="\$(git ls-remote origin "refs/tags/${params.RELEASE_VERSION}^{}" | awk '{print \$1}')"
+                                if [[ -z "\${REMOTE_COMMIT}" ]]; then
+                                    REMOTE_COMMIT="\$(git ls-remote origin "refs/tags/${params.RELEASE_VERSION}" | awk '{print \$1}')"
+                                fi
+                                if [[ "\${REMOTE_COMMIT}" != "\${RC_COMMIT}" ]]; then
+                                    echo "ERROR: Tag ${params.RELEASE_VERSION} already exists on origin at \${REMOTE_COMMIT:0:12}, which differs from ${params.BASE_REF} (\${RC_COMMIT:0:12})." >&2
+                                    exit 1
+                                fi
+                                echo "Tag ${params.RELEASE_VERSION} already exists on origin at the same commit as ${params.BASE_REF}, skipping tag creation"
                             else
-                                git tag -a "${params.RELEASE_VERSION}" "${params.BASE_REF}" -m "Release ${params.RELEASE_VERSION}"
+                                git tag -a "${params.RELEASE_VERSION}" "\${RC_COMMIT}" -m "Release ${params.RELEASE_VERSION}"
                                 git push origin "${params.RELEASE_VERSION}"
                             fi
                             """
@@ -133,6 +153,26 @@ pipeline {
                         ]) {
                             sh """#!/bin/bash -el
                             set -euo pipefail
+
+                            # The agent may not ship the GitHub CLI; download a pinned, checksum-verified binary if missing.
+                            # gh authenticates automatically using the GITHUB_TOKEN environment variable.
+                            if ! command -v gh >/dev/null 2>&1; then
+                                GH_VERSION="2.74.0"
+                                case "\$(uname -m)" in
+                                    x86_64)  GH_ARCH="amd64" ;;
+                                    aarch64) GH_ARCH="arm64" ;;
+                                    *) echo "Unsupported architecture: \$(uname -m)" >&2; exit 1 ;;
+                                esac
+                                GH_DIR="\$(mktemp -d)"
+                                GH_BASE_URL="https://github.com/cli/cli/releases/download/v\${GH_VERSION}"
+                                GH_TARBALL="gh_\${GH_VERSION}_linux_\${GH_ARCH}.tar.gz"
+                                curl -fsSL -o "\${GH_DIR}/\${GH_TARBALL}" "\${GH_BASE_URL}/\${GH_TARBALL}"
+                                curl -fsSL -o "\${GH_DIR}/checksums.txt" "\${GH_BASE_URL}/gh_\${GH_VERSION}_checksums.txt"
+                                (cd "\${GH_DIR}" && grep " \${GH_TARBALL}\\\$" checksums.txt | sha256sum -c -)
+                                tar -xzf "\${GH_DIR}/\${GH_TARBALL}" -C "\${GH_DIR}"
+                                export PATH="\${GH_DIR}/gh_\${GH_VERSION}_linux_\${GH_ARCH}/bin:\${PATH}"
+                            fi
+                            gh --version
 
                             FINAL_TAG="${params.RELEASE_VERSION}"
 
