@@ -55,8 +55,7 @@ export class FontProperties {
     }
     if (args.fontFamily) {
       await this.panel.getByTestId("kie-tools--dmn-editor--properties-panel-node-font-style").click(); //open
-      await this.panel.getByText(args.fontFamily).click();
-      await this.panel.getByTestId("kie-tools--dmn-editor--properties-panel-node-font-style").click(); //close
+      await this.panel.getByRole("option", { name: args.fontFamily, exact: true }).click(); // selecting closes the menu
     }
   }
 

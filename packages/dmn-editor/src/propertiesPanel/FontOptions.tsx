@@ -22,7 +22,8 @@ import { Normalized } from "@kie-tools/dmn-marshaller/dist/normalization/normali
 import { Button, ButtonVariant } from "@patternfly/react-core/dist/js/components/Button";
 import { FormSection } from "@patternfly/react-core/dist/js/components/Form";
 import { NumberInput } from "@patternfly/react-core/dist/js/components/NumberInput";
-import { Select, SelectOption, SelectVariant } from "@patternfly/react-core/deprecated";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { Select, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
 import { ToggleGroup, ToggleGroupItem } from "@patternfly/react-core/dist/js/components/ToggleGroup";
 import { PencilAltIcon } from "@patternfly/react-icons/dist/js/icons/pencil-alt-icon";
 import { UndoAltIcon } from "@patternfly/react-icons/dist/js/icons/undo-alt-icon";
@@ -56,6 +57,7 @@ const WEBSAFE_FONTS_LIST = [
 ];
 
 const DEFAULT_FONT_COLOR = { "@_blue": 0, "@_green": 0, "@_red": 0 };
+const DEFAULT_FONT_FAMILY = WEBSAFE_FONTS_LIST[0];
 const DEFAULT_FONT_SIZE = 16;
 const MAX_FONT_SIZE = 72;
 const MIN_FONT_SIZE = 0;
@@ -77,7 +79,7 @@ export function FontOptions({ startExpanded, nodeIds }: { startExpanded: boolean
     nodeIds.map((nodeId) => s.computed(s).indexedDrd().dmnShapesByHref.get(nodeId)?.["di:Style"])
   );
 
-  const fontFamily = useMemo(() => shapeStyles[0]?.["@_fontFamily"], [shapeStyles]);
+  const fontFamily = useMemo(() => shapeStyles[0]?.["@_fontFamily"] ?? DEFAULT_FONT_FAMILY, [shapeStyles]);
   const isFontBold = useMemo(() => shapeStyles[0]?.["@_fontBold"] ?? false, [shapeStyles]);
   const isFontItalic = useMemo(() => shapeStyles[0]?.["@_fontItalic"] ?? false, [shapeStyles]);
   const isFontUnderline = useMemo(() => shapeStyles[0]?.["@_fontUnderline"], [shapeStyles]);
@@ -120,25 +122,20 @@ export function FontOptions({ startExpanded, nodeIds }: { startExpanded: boolean
   );
 
   const { dmnEditorRootElementRef } = useDmnEditor();
-  const toggleRef = React.useRef<HTMLButtonElement>(null);
-  const inViewTimezoneSelect = useInViewSelect(dmnEditorRootElementRef, toggleRef);
+  const toggleRef = React.useRef<HTMLDivElement>(null);
+  const inViewFontSelect = useInViewSelect(dmnEditorRootElementRef, toggleRef);
   const [isFontFamilySelectOpen, setFontFamilySelectOpen] = useState(false);
 
   const onSelectFont = useCallback(
-    (_e: React.MouseEvent<Element> | React.ChangeEvent<Element>, value: string | number, isPlaceholder?: boolean) => {
-      if (isPlaceholder) {
+    (_e?: React.MouseEvent<Element, MouseEvent>, value?: string | number) => {
+      if (value !== undefined) {
         setShapeStyles((shapes) => {
-          shapes.forEach((shape, i, shapes) => {
-            shape["di:Style"]!["@_fontFamily"] ??= undefined;
-          });
-        });
-      } else {
-        setShapeStyles((shapes) => {
-          shapes.forEach((shape, i, shapes) => {
+          shapes.forEach((shape) => {
             shape["di:Style"]!["@_fontFamily"] = value.toString();
           });
         });
       }
+      setFontFamilySelectOpen(false);
     },
     [setShapeStyles]
   );
@@ -393,22 +390,37 @@ export function FontOptions({ startExpanded, nodeIds }: { startExpanded: boolean
               </ToggleGroup>
             </div>
             <br />
-            <div data-testid={"kie-tools--dmn-editor--properties-panel-node-font-style"}>
+            <div ref={toggleRef}>
               <Select
-                toggleRef={toggleRef}
-                variant={SelectVariant.single}
                 aria-label={"Select font style"}
                 isOpen={isFontFamilySelectOpen}
+                selected={fontFamily}
                 onSelect={onSelectFont}
-                onToggle={() => setFontFamilySelectOpen((prev) => !prev)}
-                selections={fontFamily ?? ""}
-                isDisabled={settings.isReadOnly}
-                maxHeight={inViewTimezoneSelect.maxHeight}
-                direction={inViewTimezoneSelect.direction}
+                onOpenChange={(isOpen) => setFontFamilySelectOpen(isOpen)}
+                maxMenuHeight={inViewFontSelect.maxHeight ? `${inViewFontSelect.maxHeight}px` : undefined}
+                isScrollable={true}
+                popperProps={{ direction: inViewFontSelect.direction }}
+                toggle={(selectToggleRef) => (
+                  <MenuToggle
+                    data-testid={"kie-tools--dmn-editor--properties-panel-node-font-style"}
+                    ref={selectToggleRef}
+                    isFullWidth={true}
+                    isExpanded={isFontFamilySelectOpen}
+                    isDisabled={settings.isReadOnly}
+                    onClick={() => setFontFamilySelectOpen((prev) => !prev)}
+                    aria-label={"Select font style"}
+                  >
+                    {fontFamily}
+                  </MenuToggle>
+                )}
               >
-                {WEBSAFE_FONTS_LIST.map((fontName, index) => (
-                  <SelectOption key={index} value={fontName} style={{ fontFamily: fontName }} />
-                ))}
+                <SelectList>
+                  {WEBSAFE_FONTS_LIST.map((fontName) => (
+                    <SelectOption key={fontName} value={fontName} style={{ fontFamily: fontName }}>
+                      {fontName}
+                    </SelectOption>
+                  ))}
+                </SelectList>
               </Select>
             </div>
           </div>
