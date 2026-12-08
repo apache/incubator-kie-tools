@@ -27,7 +27,8 @@ import { useDevDeployments } from "./DevDeploymentsContext";
 import { useGlobalAlert } from "../alerts";
 import { useAuthSession } from "../authSessions/AuthSessionsContext";
 import { CloudAuthSessionType, isCloudAuthSession } from "../authSessions/AuthSessionApi";
-import { Select, SelectOption, SelectVariant } from "@patternfly/react-core/deprecated";
+import { Select, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
+import { MenuToggle, MenuToggleElement } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import { FormGroup } from "@patternfly/react-core/dist/js/components/Form";
 import { DeploymentOption, DeploymentParameter } from "./services/deploymentOptions/types";
 import { TextInput } from "@patternfly/react-core/dist/js/components/TextInput";
@@ -155,10 +156,16 @@ export function DevDeploymentsConfirmDeployModal(props: Props) {
     setConfirmLoading(false);
   }, [devDeployments]);
 
-  const onSelectDeploymentOptions = useCallback((_: any, value: DeploymentOption) => {
-    setDeploymentOption(value);
-    setDeploymentOptionsDropdownOpen(false);
-  }, []);
+  const onSelectDeploymentOptions = useCallback(
+    (_: React.MouseEvent<Element, MouseEvent> | undefined, value: string | number | undefined) => {
+      const selectedOption = availableDeploymentOptions.find((option) => option.name === value);
+      if (selectedOption) {
+        setDeploymentOption(selectedOption);
+      }
+      setDeploymentOptionsDropdownOpen(false);
+    },
+    [availableDeploymentOptions]
+  );
 
   useEffect(() => {
     setDeploymentParameters(
@@ -279,18 +286,28 @@ export function DevDeploymentsConfirmDeployModal(props: Props) {
         <>
           <FormGroup label={<b>Choose your deployment option:</b>}>
             <Select
-              variant={SelectVariant.single}
-              menuAppendTo={"parent"}
-              onToggle={(_event, val) => setDeploymentOptionsDropdownOpen(val)}
               isOpen={isDeploymentOptionsDropdownOpen}
+              selected={deploymentOption.name}
               onSelect={onSelectDeploymentOptions}
-              selections={deploymentOption.name}
+              onOpenChange={setDeploymentOptionsDropdownOpen}
+              toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
+                <MenuToggle
+                  ref={toggleRef}
+                  onClick={() => setDeploymentOptionsDropdownOpen((isOpen) => !isOpen)}
+                  isExpanded={isDeploymentOptionsDropdownOpen}
+                  isFullWidth={true}
+                >
+                  {deploymentOption.name}
+                </MenuToggle>
+              )}
             >
-              {availableDeploymentOptions.map((option) => (
-                <SelectOption key={option.name} value={option}>
-                  {option.name}
-                </SelectOption>
-              ))}
+              <SelectList>
+                {availableDeploymentOptions.map((option) => (
+                  <SelectOption key={option.name} value={option.name}>
+                    {option.name}
+                  </SelectOption>
+                ))}
+              </SelectList>
             </Select>
           </FormGroup>
           {parametersInputs ? (
