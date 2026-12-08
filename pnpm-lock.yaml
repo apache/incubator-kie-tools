@@ -5750,8 +5750,8 @@ importers:
         specifier: ^1.1.9
         version: 1.1.9
       isomorphic-git:
-        specifier: ^1.42.3
-        version: 1.42.6
+        specifier: ^1.45.1
+        version: 1.45.3
       js-yaml:
         specifier: ^4.3.2
         version: 4.3.2
@@ -8361,8 +8361,8 @@ importers:
         specifier: 1.103.0
         version: 1.103.0
       isomorphic-git:
-        specifier: ^1.42.3
-        version: 1.42.6
+        specifier: ^1.45.1
+        version: 1.45.3
       minimatch:
         specifier: 5.1.9
         version: 5.1.9
@@ -8674,8 +8674,8 @@ importers:
         specifier: ^2.3.1
         version: 2.5.0
       isomorphic-git:
-        specifier: ^1.42.3
-        version: 1.42.6
+        specifier: ^1.45.1
+        version: 1.45.3
       minimatch:
         specifier: 5.1.9
         version: 5.1.9
@@ -18257,8 +18257,8 @@ packages:
     resolution: {integrity: sha512-WhB9zCku7EGTj/HQQRz5aUQEUeoQZH2bWcltRErOpymJ4boYE6wL9Tbr23krRPSZ+C5zqNSrSw+Cc7sZZ4b7vg==}
     engines: {node: '>=0.10.0'}
 
-  isomorphic-git@1.42.6:
-    resolution: {integrity: sha512-MJpYjxITU0k0CNzSE3hXmrsHEIyPO8puRf69cNg5Xim7uhRMU0wh+5VkxpJonhKdAqiy+KTDTQWxgAuTxySqeg==}
+  isomorphic-git@1.45.3:
+    resolution: {integrity: sha512-Zdp/46GW08Jehpi1UyWg4sWlG9P0hl6MsuU3a29tLa8Cu78sfLI5kky3dkdyluoPKIcctSAqh8vW4vw/RmNJ7Q==}
     engines: {node: '>=14.17'}
     hasBin: true
 
@@ -35440,6 +35440,10 @@ snapshots:
 
   graphemer@1.4.0: {}
 
+  graphlib@2.1.8:
+    dependencies:
+      lodash: 4.18.1
+
   graphql-config@4.5.0(@types/node@26.6.6)(encoding@0.1.13)(graphql@14.3.1):
     dependencies:
       '@graphql-tools/graphql-file-loader': 7.5.17(graphql@14.3.1)
@@ -36265,7 +36269,7 @@ snapshots:
 
   isobject@3.0.1: {}
 
-  isomorphic-git@1.42.6:
+  isomorphic-git@1.45.3:
     dependencies:
       async-lock: 1.4.1
       clean-git-ref: 2.0.1
@@ -36275,7 +36279,6 @@ snapshots:
       minimisted: 2.0.1
       pako: 1.0.11
       pify: 4.0.1
-      readable-stream: 4.7.0
       sha.js: 2.4.12
       simple-get: 4.0.1
 
@@ -41190,6 +41193,20 @@ snapshots:
     dependencies:
       escape-string-regexp: 5.0.0
       unique-string: 3.0.0
+
+  superagent@10.2.2:
+    dependencies:
+      component-emitter: 1.3.1
+      cookiejar: 2.1.4
+      debug: 4.4.3(supports-color@5.5.0)
+      fast-safe-stringify: 2.1.1
+      form-data: 4.0.6
+      formidable: 3.5.4
+      methods: 1.1.2
+      mime: 2.6.0
+      qs: 6.17.1
+    transitivePeerDependencies:
+      - supports-color
 
   supports-color@5.5.0:
     dependencies:
