@@ -35,7 +35,17 @@ import {
 import { Form, FormGroup } from "@patternfly/react-core/dist/js/components/Form";
 import { Modal, ModalVariant } from "@patternfly/react-core/dist/js/components/Modal";
 import { PageSection } from "@patternfly/react-core/dist/js/components/Page";
-import { Select, SelectGroup, SelectOption, SelectVariant } from "@patternfly/react-core/deprecated";
+import {
+  MenuToggle,
+  Select,
+  SelectGroup,
+  SelectList,
+  SelectOption,
+  TextInputGroup,
+  TextInputGroupMain,
+  TextInputGroupUtilities,
+} from "@patternfly/react-core";
+import { TimesIcon } from "@patternfly/react-icons/dist/js/icons/times-icon";
 import { Flex } from "@patternfly/react-core/dist/js/layouts/Flex";
 import { Gallery } from "@patternfly/react-core/dist/js/layouts/Gallery";
 import { CubesIcon } from "@patternfly/react-icons/dist/js/icons/cubes-icon";
@@ -89,6 +99,7 @@ export function IncludedModels() {
 
   const [isModalOpen, setModalOpen] = useState(false);
   const [isModelSelectOpen, setModelSelectOpen] = useState(false);
+  const [modelSelectFilterValue, setModelSelectFilterValue] = useState("");
   const [selectedPathRelativeToThisDmn, setSelectedPathRelativeToThisDmn] = useState<string | undefined>(undefined);
   const [importName, setImportName] = useState("");
 
@@ -138,6 +149,7 @@ export function IncludedModels() {
   const cancel = useCallback(() => {
     setModalOpen(false);
     setModelSelectOpen(false);
+    setModelSelectFilterValue("");
     setSelectedPathRelativeToThisDmn(undefined);
     setImportName("");
     setSelectedModelError(undefined);
@@ -243,12 +255,18 @@ export function IncludedModels() {
   );
 
   const pmmlPathsNotYetIncluded = useMemo(
-    () => modelPathsRelativeToThisDmnNotYetIncluded?.filter((s) => s.endsWith(".pmml")),
-    [modelPathsRelativeToThisDmnNotYetIncluded]
+    () =>
+      modelPathsRelativeToThisDmnNotYetIncluded?.filter(
+        (s) => s.endsWith(".pmml") && s.toLowerCase().includes(modelSelectFilterValue.trim().toLowerCase())
+      ),
+    [modelPathsRelativeToThisDmnNotYetIncluded, modelSelectFilterValue]
   );
   const dmnPathsNotYetIncluded = useMemo(
-    () => modelPathsRelativeToThisDmnNotYetIncluded?.filter((s) => s.endsWith(".dmn")),
-    [modelPathsRelativeToThisDmnNotYetIncluded]
+    () =>
+      modelPathsRelativeToThisDmnNotYetIncluded?.filter(
+        (s) => s.endsWith(".dmn") && s.toLowerCase().includes(modelSelectFilterValue.trim().toLowerCase())
+      ),
+    [modelPathsRelativeToThisDmnNotYetIncluded, modelSelectFilterValue]
   );
 
   const selectToggleRef = useRef<HTMLButtonElement>(null);
@@ -292,66 +310,113 @@ export function IncludedModels() {
                 <Form>
                   <FormGroup label={i18n.includedModels.model} isRequired={true}>
                     <Select
-                      toggleRef={selectToggleRef}
-                      maxHeight={inViewSelect.maxHeight}
-                      direction={inViewSelect.direction}
-                      menuAppendTo={document.body}
-                      variant={SelectVariant.typeahead}
-                      typeAheadAriaLabel={"Select a model to include..."}
-                      placeholderText={i18n.includedModels.selectModelToInclude}
-                      onToggle={(_event, val) => setModelSelectOpen(val)}
-                      onClear={() => setSelectedPathRelativeToThisDmn(undefined)}
-                      onSelect={(e, path) => {
+                      isOpen={isModelSelectOpen}
+                      isScrollable
+                      maxMenuHeight={inViewSelect.maxHeight ? `${inViewSelect.maxHeight}px` : undefined}
+                      selected={selectedPathRelativeToThisDmn}
+                      onOpenChange={(isOpen) => setModelSelectOpen(isOpen)}
+                      onSelect={(_event, path) => {
                         if (typeof path !== "string") {
                           throw new Error(`Invalid path for an included model ${JSON.stringify(path)}`);
                         }
 
                         setSelectedPathRelativeToThisDmn(path);
+                        setModelSelectFilterValue("");
                         setModelSelectOpen(false);
                       }}
-                      selections={selectedPathRelativeToThisDmn}
-                      isOpen={isModelSelectOpen}
+                      popperProps={{
+                        direction: inViewSelect.direction,
+                        appendTo: document.body,
+                      }}
+                      onWheelCapture={(e) => e.stopPropagation()}
                       aria-labelledby={"Included model selector"}
-                      isGrouped={true}
+                      toggle={{
+                        toggleRef: selectToggleRef,
+                        toggleNode: (
+                          <MenuToggle
+                            ref={selectToggleRef}
+                            variant="typeahead"
+                            isFullWidth
+                            isExpanded={isModelSelectOpen}
+                            onClick={() => setModelSelectOpen(!isModelSelectOpen)}
+                          >
+                            <TextInputGroup isPlain>
+                              <TextInputGroupMain
+                                value={
+                                  isModelSelectOpen ? modelSelectFilterValue : (selectedPathRelativeToThisDmn ?? "")
+                                }
+                                placeholder={i18n.includedModels.selectModelToInclude}
+                                onClick={() => setModelSelectOpen(!isModelSelectOpen)}
+                                onChange={(_event, value) => {
+                                  setModelSelectFilterValue(value);
+                                  !isModelSelectOpen && setModelSelectOpen(true);
+                                }}
+                                autoComplete="off"
+                                role="combobox"
+                                isExpanded={isModelSelectOpen}
+                                aria-label={"Select a model to include..."}
+                              />
+                              {(selectedPathRelativeToThisDmn || modelSelectFilterValue) && (
+                                <TextInputGroupUtilities>
+                                  <Button
+                                    variant="plain"
+                                    aria-label={"Clear input value"}
+                                    onClick={() => {
+                                      setSelectedPathRelativeToThisDmn(undefined);
+                                      setModelSelectFilterValue("");
+                                    }}
+                                  >
+                                    <TimesIcon aria-hidden />
+                                  </Button>
+                                </TextInputGroupUtilities>
+                              )}
+                            </TextInputGroup>
+                          </MenuToggle>
+                        ),
+                      }}
                     >
                       <SelectGroup label={i18n.names.dmn} key={"DMN"}>
-                        {((dmnPathsNotYetIncluded?.length ?? 0) > 0 &&
-                          dmnPathsNotYetIncluded?.map((p) => {
-                            const normalizedPosixPathRelativeToTheWorkspaceRoot = onRequestToResolvePath?.(p) ?? p;
-                            return (
-                              <SelectOption
-                                key={normalizedPosixPathRelativeToTheWorkspaceRoot}
-                                description={dirname(normalizedPosixPathRelativeToTheWorkspaceRoot)}
-                                value={p}
-                              >
-                                {basename(normalizedPosixPathRelativeToTheWorkspaceRoot)}
-                              </SelectOption>
-                            );
-                          })) || (
-                          <SelectOption key={"none-dmn"} isDisabled={true} description={""} value={""}>
-                            <i>{i18n.none}</i>
-                          </SelectOption>
-                        )}
+                        <SelectList>
+                          {((dmnPathsNotYetIncluded?.length ?? 0) > 0 &&
+                            dmnPathsNotYetIncluded?.map((p) => {
+                              const normalizedPosixPathRelativeToTheWorkspaceRoot = onRequestToResolvePath?.(p) ?? p;
+                              return (
+                                <SelectOption
+                                  key={normalizedPosixPathRelativeToTheWorkspaceRoot}
+                                  description={dirname(normalizedPosixPathRelativeToTheWorkspaceRoot)}
+                                  value={p}
+                                >
+                                  {basename(normalizedPosixPathRelativeToTheWorkspaceRoot)}
+                                </SelectOption>
+                              );
+                            })) || (
+                            <SelectOption key={"none-dmn"} isDisabled={true} description={""} value={""}>
+                              <i>{i18n.none}</i>
+                            </SelectOption>
+                          )}
+                        </SelectList>
                       </SelectGroup>
                       <Divider key="divider" />
                       <SelectGroup label={i18n.names.pmml} key={"PMML"}>
-                        {((pmmlPathsNotYetIncluded?.length ?? 0) > 0 &&
-                          pmmlPathsNotYetIncluded?.map((p) => {
-                            const normalizedPosixPathRelativeToTheWorkspaceRoot = onRequestToResolvePath?.(p) ?? p;
-                            return (
-                              <SelectOption
-                                key={normalizedPosixPathRelativeToTheWorkspaceRoot}
-                                description={dirname(normalizedPosixPathRelativeToTheWorkspaceRoot)}
-                                value={p}
-                              >
-                                {basename(normalizedPosixPathRelativeToTheWorkspaceRoot)}
-                              </SelectOption>
-                            );
-                          })) || (
-                          <SelectOption key={"none-pmml"} isDisabled={true} description={""} value={""}>
-                            <i>{i18n.none}</i>
-                          </SelectOption>
-                        )}
+                        <SelectList>
+                          {((pmmlPathsNotYetIncluded?.length ?? 0) > 0 &&
+                            pmmlPathsNotYetIncluded?.map((p) => {
+                              const normalizedPosixPathRelativeToTheWorkspaceRoot = onRequestToResolvePath?.(p) ?? p;
+                              return (
+                                <SelectOption
+                                  key={normalizedPosixPathRelativeToTheWorkspaceRoot}
+                                  description={dirname(normalizedPosixPathRelativeToTheWorkspaceRoot)}
+                                  value={p}
+                                >
+                                  {basename(normalizedPosixPathRelativeToTheWorkspaceRoot)}
+                                </SelectOption>
+                              );
+                            })) || (
+                            <SelectOption key={"none-pmml"} isDisabled={true} description={""} value={""}>
+                              <i>{i18n.none}</i>
+                            </SelectOption>
+                          )}
+                        </SelectList>
                       </SelectGroup>
                     </Select>
                   </FormGroup>
