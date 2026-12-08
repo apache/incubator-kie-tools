@@ -104,6 +104,15 @@ pipeline {
                     if (params.GITHUB_RELEASE_TAG == '') {
                         error("GITHUB_RELEASE_TAG must be set to an existing GitHub Release tag")
                     }
+                    // The release-promote job creates the GitHub Release named after the final version. Uploading the
+                    // assets of RELEASE_VERSION to a different release would publish them under the wrong version.
+                    if (params.GITHUB_RELEASE_TAG != params.RELEASE_VERSION) {
+                        error("GITHUB_RELEASE_TAG '${params.GITHUB_RELEASE_TAG}' must match RELEASE_VERSION '${params.RELEASE_VERSION}'")
+                    }
+                    // BASE_REF must be the voted RC of this release (e.g. 10.3.0-rc1 for 10.3.0).
+                    if (!params.BASE_REF.startsWith("${params.RELEASE_VERSION}-rc")) {
+                        error("BASE_REF '${params.BASE_REF}' must be an RC tag for RELEASE_VERSION '${params.RELEASE_VERSION}' (e.g. ${params.RELEASE_VERSION}-rc1)")
+                    }
                 }
             }
         }
