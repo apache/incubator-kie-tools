@@ -19,7 +19,7 @@
 
 import { join } from "path";
 import { encoder } from "../encoderdecoder/EncoderDecoder";
-import { EmscriptenFs, KieSandboxWorkspacesFs, LfsStat } from "./KieSandboxWorkspaceFs";
+import { EmscriptenFs, EmscriptenFsStat, KieSandboxWorkspacesFs, LfsStat } from "./KieSandboxWorkspaceFs";
 
 // comes from fsMain.fs
 declare let FS: EmscriptenFs;
@@ -222,7 +222,11 @@ export class FsCache {
         stat: async (path: string) => {
           try {
             // console.debug("stat", path);
-            return await toLfsStat(this, fsMountPoint, path, FS.stat(path));
+            const rawLstat = FS.lstat(path);
+            if (FS.isLink(rawLstat.mode)) {
+              return toLfsStatFromRaw(FS.stat(path));
+            }
+            return await toLfsStat(this, fsMountPoint, path, rawLstat);
           } catch (e) {
             throwWasiErrorToNodeError("stat", e, path);
           }
@@ -230,7 +234,7 @@ export class FsCache {
         lstat: async (path: string) => {
           try {
             // console.debug("lstat", path);
-            return await toLfsStat(this, fsMountPoint, path, FS.stat(path));
+            return await toLfsStat(this, fsMountPoint, path, FS.lstat(path));
           } catch (e) {
             throwWasiErrorToNodeError("lstat", e, path);
           }
@@ -359,22 +363,30 @@ function removeDotPaths(paths: string[]) {
 }
 
 // Reference: https://github.com/isomorphic-git/lightning-fs#fsstatfilepath-opts-cb
-async function toLfsStat(fsCache: FsCache, fsMountPoint: string, path: string, stat: any): Promise<LfsStat> {
-  // isomorphic-git expects that `ino` and `mode` never change once they are created,
-  // however, IDBFS does not keep `ino`s consistent between syncfs calls.
-  // We need to persist an index containing the `ino`s and `mode`s for all files.
-  // Luckily this is very cheap to do, as long as we keep the `schemasCache[fsMountPoint]` map up-to-date.
+async function toLfsStat(
+  fsCache: FsCache,
+  fsMountPoint: string,
+  path: string,
+  stat: EmscriptenFsStat
+): Promise<LfsStat> {
+  // Persist `ino` and `mode` across IDBFS syncs, as isomorphic-git expects them to stay stable.
   const schema = await fsCache.getOrLoadFsSchema(fsMountPoint);
   const perpetualStat = schema.set(path, schema.get(path) ?? { ino: stat.ino, mode: stat.mode }).get(path)!;
 
-  const isDir = FS.isDir(perpetualStat.mode);
-  const isFile = FS.isFile(perpetualStat.mode);
-  const isLink = FS.isLink(perpetualStat.mode);
+  return toLfsStatFromRaw(stat, perpetualStat);
+}
+
+function toLfsStatFromRaw(stat: EmscriptenFsStat, perpetual?: { ino: number; mode: number }): LfsStat {
+  const mode = perpetual?.mode ?? stat.mode;
+  const ino = perpetual?.ino ?? stat.ino;
+  const isDir = FS.isDir(mode);
+  const isFile = FS.isFile(mode);
+  const isLink = FS.isLink(mode);
 
   return {
-    mode: perpetualStat.mode,
+    mode,
     size: stat.size,
-    ino: perpetualStat.ino,
+    ino,
     mtimeMs: stat.mtime,
     ctimeMs: stat.ctime,
     uid: 1,
@@ -391,6 +403,8 @@ function throwWasiErrorToNodeError(id: string, e: any, ...args: any[]): never {
   switch (e.errno) {
     case 20:
       throw { id, code: "EEXIST", message: "EEXIST", args };
+    case 31:
+      throw { id, code: "EISDIR", message: "EISDIR", args };
     case 44:
       throw { id, code: "ENOENT", message: "ENOENT", args };
     case 54:
