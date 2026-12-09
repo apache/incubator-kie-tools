@@ -48,6 +48,7 @@ import { useMemo } from "react";
 import {
   assertUnreachable,
   getDmnFontStyle,
+  LabelAlignment,
   getNodeLabelPosition,
   getNodeShapeFillColor,
   getNodeShapeStrokeColor,
@@ -83,7 +84,11 @@ export function DmnDiagramSvg({
     const nodesById = new Map<string, RF.Node<DmnDiagramNodeData>>();
 
     const nodesSvg = nodes.map((node) => {
-      const { fontCssProperties: fontStyle, shapeStyle } = getNodeStyle({
+      const {
+        fontCssProperties: fontStyle,
+        labelAlignment,
+        shapeStyle,
+      } = getNodeStyle({
         fillColor: getNodeShapeFillColor({
           dmnStyle: node.data.shape["di:Style"],
           nodeType: node.type as NodeType,
@@ -231,7 +236,8 @@ export function DmnDiagramSvg({
                 dy={`calc(1.5em * ${i})`}
                 {...getNodeLabelSvgTextAlignmentProps(
                   node,
-                  getNodeLabelPosition({ nodeType: node.type as NodeType, isAlternativeInputDataShape })
+                  getNodeLabelPosition({ nodeType: node.type as NodeType, isAlternativeInputDataShape }),
+                  labelAlignment
                 )}
               >
                 {labelLine}
@@ -295,7 +301,79 @@ export function DmnDiagramSvg({
 const SVG_NODE_LABEL_TEXT_PADDING_ALL = 10;
 const SVG_NODE_LABEL_TEXT_ADDITIONAL_PADDING_TOP_LEFT = 8;
 
-export function getNodeLabelSvgTextAlignmentProps(n: RF.Node<DmnDiagramNodeData>, labelPosition: NodeLabelPosition) {
+export function getNodeLabelSvgTextAlignmentProps(
+  n: RF.Node<DmnDiagramNodeData>,
+  labelPosition: NodeLabelPosition,
+  labelAlignment?: LabelAlignment
+) {
+  const defaultProps = getDefaultNodeLabelSvgTextAlignmentProps(n, labelPosition);
+
+  if (!labelAlignment?.horizontal && !labelAlignment?.vertical) {
+    return defaultProps;
+  }
+
+  // Labels positioned below the node are not aligned inside of it, so only the horizontal alignment applies.
+  const isOutsideOfNode = labelPosition === "center-bottom";
+  const paddingX = isOutsideOfNode
+    ? 0
+    : labelPosition === "top-left"
+      ? SVG_NODE_LABEL_TEXT_PADDING_ALL + SVG_NODE_LABEL_TEXT_ADDITIONAL_PADDING_TOP_LEFT
+      : SVG_NODE_LABEL_TEXT_PADDING_ALL;
+  const paddingY = labelPosition === "top-left" ? paddingX : SVG_NODE_LABEL_TEXT_PADDING_ALL;
+
+  const x = n.position.x!;
+  const y = n.position.y!;
+  const width = n.width!;
+  const height = n.height!;
+
+  // Extracts the current translate, so axes that were not overridden are preserved.
+  const [, currentTx, currentTy] = /translate\((.*),(.*)\)/.exec(defaultProps.transform)!.map(Number);
+
+  let tx = currentTx;
+  let textAnchor: "start" | "middle" | "end" = defaultProps.textAnchor;
+  switch (labelAlignment.horizontal) {
+    case "start":
+      tx = x + paddingX;
+      textAnchor = "start";
+      break;
+    case "center":
+      tx = x + width / 2;
+      textAnchor = "middle";
+      break;
+    case "end":
+      tx = x + width - paddingX;
+      textAnchor = "end";
+      break;
+  }
+
+  let ty = currentTy;
+  let verticalAnchor: "start" | "middle" | "end" = defaultProps.verticalAnchor;
+  if (!isOutsideOfNode) {
+    switch (labelAlignment.vertical) {
+      case "start":
+        ty = y + paddingY;
+        verticalAnchor = "start";
+        break;
+      case "center":
+        ty = y + height / 2;
+        verticalAnchor = "middle";
+        break;
+      case "end":
+        ty = y + height - paddingY;
+        verticalAnchor = "end";
+        break;
+    }
+  }
+
+  return {
+    verticalAnchor,
+    textAnchor,
+    transform: `translate(${tx},${ty})`,
+    width: defaultProps.width,
+  } as const;
+}
+
+function getDefaultNodeLabelSvgTextAlignmentProps(n: RF.Node<DmnDiagramNodeData>, labelPosition: NodeLabelPosition) {
   switch (labelPosition) {
     case "center-bottom":
       const cbTx = n.position.x! + n.width! / 2;

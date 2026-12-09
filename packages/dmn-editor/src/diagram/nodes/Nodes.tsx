@@ -169,7 +169,7 @@ export const InputDataNode = React.memo(
 
     const onCreateDataType = useDataTypeCreationCallbackForNodes(index, inputData["@_name"]);
 
-    const { fontCssProperties, shapeStyle } = useNodeStyle({
+    const { fontCssProperties, labelAlignment, shapeStyle } = useNodeStyle({
       dmnStyle: shape["di:Style"],
       nodeType: type as NodeType,
       isEnabled: enableCustomNodeStyles,
@@ -280,6 +280,7 @@ export const InputDataNode = React.memo(
                 onGetAllUniqueNames={getAllFeelVariableUniqueNames}
                 shouldCommitOnBlur={true}
                 fontCssProperties={fontCssProperties}
+                labelAlignment={labelAlignment}
               />
             )}
             {showPanels && !settings.isReadOnly && (
@@ -318,6 +319,7 @@ export const InputDataNode = React.memo(
               shouldCommitOnBlur={true}
               // Keeps the text on top of the selected layer
               fontCssProperties={{ ...fontCssProperties, zIndex: 2000 }}
+              labelAlignment={labelAlignment}
               setLabelHeight={setAlternativeEditableNodeHeight}
             />
           )}
@@ -392,7 +394,7 @@ export const DecisionNode = React.memo(
 
     const onCreateDataType = useDataTypeCreationCallbackForNodes(index, decision["@_name"]);
 
-    const { fontCssProperties, shapeStyle } = useNodeStyle({
+    const { fontCssProperties, labelAlignment, shapeStyle } = useNodeStyle({
       dmnStyle: shape["di:Style"],
       nodeType: type as NodeType,
       isEnabled: enableCustomNodeStyles,
@@ -471,6 +473,7 @@ export const DecisionNode = React.memo(
             onGetAllUniqueNames={getAllFeelVariableUniqueNames}
             shouldCommitOnBlur={true}
             fontCssProperties={fontCssProperties}
+            labelAlignment={labelAlignment}
           />
           {showPanels && !settings.isReadOnly && (
             <NodeResizerHandle
@@ -552,7 +555,7 @@ export const BkmNode = React.memo(
 
     const onCreateDataType = useDataTypeCreationCallbackForNodes(index, bkm["@_name"]);
 
-    const { fontCssProperties, shapeStyle } = useNodeStyle({
+    const { fontCssProperties, labelAlignment, shapeStyle } = useNodeStyle({
       dmnStyle: shape["di:Style"],
       nodeType: type as NodeType,
       isEnabled: enableCustomNodeStyles,
@@ -610,6 +613,7 @@ export const BkmNode = React.memo(
             onGetAllUniqueNames={getAllFeelVariableUniqueNames}
             shouldCommitOnBlur={true}
             fontCssProperties={fontCssProperties}
+            labelAlignment={labelAlignment}
           />
           {showPanels && !settings.isReadOnly && (
             <NodeResizerHandle
@@ -676,7 +680,7 @@ export const KnowledgeSourceNode = React.memo(
 
     const getAllFeelVariableUniqueNames = useCallback((s: State) => s.computed(s).getAllFeelVariableUniqueNames(), []);
 
-    const { fontCssProperties, shapeStyle } = useNodeStyle({
+    const { fontCssProperties, labelAlignment, shapeStyle } = useNodeStyle({
       dmnStyle: shape["di:Style"],
       nodeType: type as NodeType,
       isEnabled: enableCustomNodeStyles,
@@ -733,6 +737,7 @@ export const KnowledgeSourceNode = React.memo(
             onGetAllUniqueNames={getAllFeelVariableUniqueNames}
             shouldCommitOnBlur={true}
             fontCssProperties={fontCssProperties}
+            labelAlignment={labelAlignment}
           />
           {showPanels && !settings.isReadOnly && (
             <NodeResizerHandle
@@ -793,7 +798,7 @@ export const TextAnnotationNode = React.memo(
 
     const getAllFeelVariableUniqueNames = useCallback((s: State) => s.computed(s).getAllFeelVariableUniqueNames(), []);
 
-    const { fontCssProperties, shapeStyle } = useNodeStyle({
+    const { fontCssProperties, labelAlignment, shapeStyle } = useNodeStyle({
       dmnStyle: shape["di:Style"],
       nodeType: type as NodeType,
       isEnabled: enableCustomNodeStyles,
@@ -849,6 +854,7 @@ export const TextAnnotationNode = React.memo(
             onGetAllUniqueNames={getAllFeelVariableUniqueNames}
             shouldCommitOnBlur={true}
             fontCssProperties={fontCssProperties}
+            labelAlignment={labelAlignment}
           />
           {showPanels && !settings.isReadOnly && (
             <NodeResizerHandle
@@ -1209,7 +1215,7 @@ export const DecisionServiceNode = React.memo(
       isCollapsed,
     ]);
 
-    const { fontCssProperties, shapeStyle } = useNodeStyle({
+    const { fontCssProperties, labelAlignment, shapeStyle } = useNodeStyle({
       dmnStyle: shape["di:Style"],
       nodeType: type as NodeType,
       isEnabled: enableCustomNodeStyles,
@@ -1273,6 +1279,7 @@ export const DecisionServiceNode = React.memo(
             onGetAllUniqueNames={getAllFeelVariableUniqueNames}
             shouldCommitOnBlur={true}
             fontCssProperties={fontCssProperties}
+            labelAlignment={labelAlignment}
           />
           {selected && !dragging && !settings.isReadOnly && !isCollapsed && (
             <NodeResizerHandle
@@ -1372,7 +1379,7 @@ export const GroupNode = React.memo(
       };
     }, [dmnEditorStoreApi, reactFlow, shape]);
 
-    const { fontCssProperties, shapeStyle } = useNodeStyle({
+    const { fontCssProperties, labelAlignment, shapeStyle } = useNodeStyle({
       dmnStyle: shape["di:Style"],
       nodeType: type as NodeType,
       isEnabled: enableCustomNodeStyles,
@@ -1419,6 +1426,7 @@ export const GroupNode = React.memo(
             onGetAllUniqueNames={useCallback(() => new Map(), [])}
             shouldCommitOnBlur={true}
             fontCssProperties={fontCssProperties}
+            labelAlignment={labelAlignment}
           />
           {selected && !dragging && !settings.isReadOnly && (
             <NodeResizerHandle

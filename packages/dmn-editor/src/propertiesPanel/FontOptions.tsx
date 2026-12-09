@@ -18,11 +18,13 @@
  */
 
 import { DMN_LATEST__DMNShape } from "@kie-tools/dmn-marshaller";
+import { DC__AlignmentKind } from "@kie-tools/dmn-marshaller/dist/schemas/dmn-1_6/ts-gen/types";
 import { Normalized } from "@kie-tools/dmn-marshaller/dist/normalization/normalize";
 import { Button, ButtonVariant } from "@patternfly/react-core/dist/js/components/Button";
 import { FormSection } from "@patternfly/react-core/dist/js/components/Form";
 import { NumberInput } from "@patternfly/react-core/dist/js/components/NumberInput";
-import { Select, SelectOption, SelectVariant } from "@patternfly/react-core/deprecated";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { Select, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
 import { ToggleGroup, ToggleGroupItem } from "@patternfly/react-core/dist/js/components/ToggleGroup";
 import { PencilAltIcon } from "@patternfly/react-icons/dist/js/icons/pencil-alt-icon";
 import { UndoAltIcon } from "@patternfly/react-icons/dist/js/icons/undo-alt-icon";
@@ -55,7 +57,10 @@ const WEBSAFE_FONTS_LIST = [
   "Brush Script MT",
 ];
 
+const LABEL_ALIGNMENT_OPTIONS: DC__AlignmentKind[] = ["start", "center", "end"];
+
 const DEFAULT_FONT_COLOR = { "@_blue": 0, "@_green": 0, "@_red": 0 };
+const DEFAULT_FONT_FAMILY = WEBSAFE_FONTS_LIST[0];
 const DEFAULT_FONT_SIZE = 16;
 const MAX_FONT_SIZE = 72;
 const MIN_FONT_SIZE = 0;
@@ -77,7 +82,9 @@ export function FontOptions({ startExpanded, nodeIds }: { startExpanded: boolean
     nodeIds.map((nodeId) => s.computed(s).indexedDrd().dmnShapesByHref.get(nodeId)?.["di:Style"])
   );
 
-  const fontFamily = useMemo(() => shapeStyles[0]?.["@_fontFamily"], [shapeStyles]);
+  const fontFamily = useMemo(() => shapeStyles[0]?.["@_fontFamily"] ?? DEFAULT_FONT_FAMILY, [shapeStyles]);
+  const labelHorizontalAlignment = useMemo(() => shapeStyles[0]?.["@_labelHorizontalAlignement"], [shapeStyles]);
+  const labelVerticalAlignment = useMemo(() => shapeStyles[0]?.["@_labelVerticalAlignment"], [shapeStyles]);
   const isFontBold = useMemo(() => shapeStyles[0]?.["@_fontBold"] ?? false, [shapeStyles]);
   const isFontItalic = useMemo(() => shapeStyles[0]?.["@_fontItalic"] ?? false, [shapeStyles]);
   const isFontUnderline = useMemo(() => shapeStyles[0]?.["@_fontUnderline"], [shapeStyles]);
@@ -120,25 +127,42 @@ export function FontOptions({ startExpanded, nodeIds }: { startExpanded: boolean
   );
 
   const { dmnEditorRootElementRef } = useDmnEditor();
-  const toggleRef = React.useRef<HTMLButtonElement>(null);
-  const inViewTimezoneSelect = useInViewSelect(dmnEditorRootElementRef, toggleRef);
+  const toggleRef = React.useRef<HTMLDivElement>(null);
+  const inViewFontSelect = useInViewSelect(dmnEditorRootElementRef, toggleRef);
   const [isFontFamilySelectOpen, setFontFamilySelectOpen] = useState(false);
 
   const onSelectFont = useCallback(
-    (_e: React.MouseEvent<Element> | React.ChangeEvent<Element>, value: string | number, isPlaceholder?: boolean) => {
-      if (isPlaceholder) {
+    (_e?: React.MouseEvent<Element, MouseEvent>, value?: string | number) => {
+      if (value !== undefined) {
         setShapeStyles((shapes) => {
-          shapes.forEach((shape, i, shapes) => {
-            shape["di:Style"]!["@_fontFamily"] ??= undefined;
-          });
-        });
-      } else {
-        setShapeStyles((shapes) => {
-          shapes.forEach((shape, i, shapes) => {
+          shapes.forEach((shape) => {
             shape["di:Style"]!["@_fontFamily"] = value.toString();
           });
         });
       }
+      setFontFamilySelectOpen(false);
+    },
+    [setShapeStyles]
+  );
+
+  const onSelectLabelHorizontalAlignment = useCallback(
+    (value: DC__AlignmentKind) => {
+      setShapeStyles((shapes) => {
+        shapes.forEach((shape) => {
+          shape["di:Style"]!["@_labelHorizontalAlignement"] = value;
+        });
+      });
+    },
+    [setShapeStyles]
+  );
+
+  const onSelectLabelVerticalAlignment = useCallback(
+    (value: DC__AlignmentKind) => {
+      setShapeStyles((shapes) => {
+        shapes.forEach((shape) => {
+          shape["di:Style"]!["@_labelVerticalAlignment"] = value;
+        });
+      });
     },
     [setShapeStyles]
   );
@@ -266,6 +290,8 @@ export function FontOptions({ startExpanded, nodeIds }: { startExpanded: boolean
         shape["di:Style"]!["@_fontStrikeThrough"] = undefined;
         shape["di:Style"]!["@_fontSize"] = undefined;
         shape["di:Style"]!["@_fontFamily"] = undefined;
+        shape["di:Style"]!["@_labelHorizontalAlignement"] = undefined;
+        shape["di:Style"]!["@_labelVerticalAlignment"] = undefined;
         shape["di:Style"]!["dmndi:FontColor"] = { ...DEFAULT_FONT_COLOR };
       });
     });
@@ -393,27 +419,122 @@ export function FontOptions({ startExpanded, nodeIds }: { startExpanded: boolean
               </ToggleGroup>
             </div>
             <br />
-            <div data-testid={"kie-tools--dmn-editor--properties-panel-node-font-style"}>
+            <div ref={toggleRef}>
               <Select
-                toggleRef={toggleRef}
-                variant={SelectVariant.single}
                 aria-label={"Select font style"}
                 isOpen={isFontFamilySelectOpen}
+                selected={fontFamily}
                 onSelect={onSelectFont}
-                onToggle={() => setFontFamilySelectOpen((prev) => !prev)}
-                selections={fontFamily ?? ""}
-                isDisabled={settings.isReadOnly}
-                maxHeight={inViewTimezoneSelect.maxHeight}
-                direction={inViewTimezoneSelect.direction}
+                onOpenChange={(isOpen) => setFontFamilySelectOpen(isOpen)}
+                maxMenuHeight={inViewFontSelect.maxHeight ? `${inViewFontSelect.maxHeight}px` : undefined}
+                isScrollable={true}
+                popperProps={{ direction: inViewFontSelect.direction }}
+                toggle={(selectToggleRef) => (
+                  <MenuToggle
+                    data-testid={"kie-tools--dmn-editor--properties-panel-node-font-style"}
+                    ref={selectToggleRef}
+                    isFullWidth={true}
+                    isExpanded={isFontFamilySelectOpen}
+                    isDisabled={settings.isReadOnly}
+                    onClick={() => setFontFamilySelectOpen((prev) => !prev)}
+                    aria-label={"Select font style"}
+                  >
+                    {fontFamily}
+                  </MenuToggle>
+                )}
               >
-                {WEBSAFE_FONTS_LIST.map((fontName, index) => (
-                  <SelectOption key={index} value={fontName} style={{ fontFamily: fontName }} />
-                ))}
+                <SelectList>
+                  {WEBSAFE_FONTS_LIST.map((fontName) => (
+                    <SelectOption key={fontName} value={fontName} style={{ fontFamily: fontName }}>
+                      {fontName}
+                    </SelectOption>
+                  ))}
+                </SelectList>
               </Select>
             </div>
+            <br />
+            <LabelAlignmentSelect
+              label={i18n.propertiesPanel.labelHorizontalAlignment}
+              testId={"kie-tools--dmn-editor--properties-panel-node-label-horizontal-alignment"}
+              value={labelHorizontalAlignment}
+              onSelect={onSelectLabelHorizontalAlignment}
+            />
+            <br />
+            <LabelAlignmentSelect
+              label={i18n.propertiesPanel.labelVerticalAlignment}
+              testId={"kie-tools--dmn-editor--properties-panel-node-label-vertical-alignment"}
+              value={labelVerticalAlignment}
+              onSelect={onSelectLabelVerticalAlignment}
+            />
           </div>
         </FormSection>
       )}
     </>
+  );
+}
+
+function LabelAlignmentSelect({
+  label,
+  testId,
+  value,
+  onSelect,
+}: {
+  label: string;
+  testId: string;
+  value: DC__AlignmentKind | undefined;
+  onSelect: (value: DC__AlignmentKind) => void;
+}) {
+  const { i18n } = useDmnEditorI18n();
+  const settings = useSettings();
+  const [isOpen, setOpen] = useState(false);
+
+  const optionLabels: Record<DC__AlignmentKind, string> = useMemo(
+    () => ({
+      start: i18n.propertiesPanel.alignmentStart,
+      center: i18n.propertiesPanel.alignmentCenter,
+      end: i18n.propertiesPanel.alignmentEnd,
+    }),
+    [i18n.propertiesPanel.alignmentCenter, i18n.propertiesPanel.alignmentEnd, i18n.propertiesPanel.alignmentStart]
+  );
+
+  const onSelectOption = useCallback(
+    (_e?: React.MouseEvent<Element, MouseEvent>, selection?: string | number) => {
+      if (selection !== undefined) {
+        onSelect(selection as DC__AlignmentKind);
+      }
+      setOpen(false);
+    },
+    [onSelect]
+  );
+
+  return (
+    <Select
+      aria-label={label}
+      isOpen={isOpen}
+      selected={value}
+      onSelect={onSelectOption}
+      onOpenChange={setOpen}
+      toggle={(toggleRef) => (
+        <MenuToggle
+          data-testid={testId}
+          ref={toggleRef}
+          isFullWidth={true}
+          isExpanded={isOpen}
+          isDisabled={settings.isReadOnly}
+          onClick={() => setOpen((prev) => !prev)}
+          aria-label={label}
+        >
+          {label}: {value ? optionLabels[value] : i18n.propertiesPanel.alignmentDefault}
+        </MenuToggle>
+      )}
+    >
+      <SelectList>
+        {LABEL_ALIGNMENT_OPTIONS.map((option) => (
+          <SelectOption key={option} value={option}>
+            {optionLabels[option]}
+          </SelectOption>
+        ))}
+      </SelectList>
+    </Select>
   );
 }
