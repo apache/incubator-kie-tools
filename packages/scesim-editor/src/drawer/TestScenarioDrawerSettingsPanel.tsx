@@ -23,6 +23,8 @@ import { basename } from "path";
 import { Checkbox } from "@patternfly/react-core/dist/esm/components/Checkbox";
 import { HelpIcon } from "@patternfly/react-icons/dist/esm/icons/help-icon";
 import { Icon } from "@patternfly/react-core/dist/esm/components/Icon/Icon";
+import { MenuToggle, MenuToggleElement } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { Select, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
 import { TextInput } from "@patternfly/react-core/dist/js/components/TextInput";
 import { Title } from "@patternfly/react-core/dist/js/components/Title";
 import { Tooltip } from "@patternfly/react-core/dist/esm/components/Tooltip";
@@ -38,7 +40,6 @@ import { ExternalDmn } from "../TestScenarioEditor";
 import { useTestScenarioEditor } from "../TestScenarioEditorContext";
 
 import "./TestScenarioDrawerSettingsPanel.css";
-import { Select, SelectOption, SelectVariant } from "@patternfly/react-core/deprecated";
 
 function TestScenarioDrawerSettingsPanel() {
   const { i18n } = useTestScenarioEditorI18n();
@@ -171,14 +172,28 @@ function TestScenarioDrawerSettingsPanel() {
             {i18n.drawer.settings.dmnModel}
           </Title>
           <Select
-            variant={SelectVariant.single}
             aria-label="form-select-input"
-            className={"kie-scesim-editor-drawer-settings--form-select"}
             ouiaId="BasicFormSelect"
-            onToggle={(_event, val) => setModelSelectOpen(val)}
+            onOpenChange={setModelSelectOpen}
             isOpen={isModelSelectOpen}
-            maxHeight={"350px"}
-            onSelect={(e, path) => {
+            maxMenuHeight={"350px"}
+            isScrollable={true}
+            toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
+              <MenuToggle
+                ref={toggleRef}
+                aria-label="form-select-input"
+                className={"kie-scesim-editor-drawer-settings--form-select"}
+                onClick={() => setModelSelectOpen((isOpen) => !isOpen)}
+                isExpanded={isModelSelectOpen}
+                isFullWidth={true}
+                status={isSelectedDmnValid ? undefined : "danger"}
+              >
+                {isSelectedDmnValid && settingsModel.dmnFilePath?.__$$text
+                  ? basename(settingsModel.dmnFilePath.__$$text)
+                  : undefined}
+              </MenuToggle>
+            )}
+            onSelect={(_event, path) => {
               if (typeof path !== "string") {
                 throw new Error(`Invalid path for an included model ${JSON.stringify(path)}`);
               }
@@ -186,16 +201,15 @@ function TestScenarioDrawerSettingsPanel() {
               console.debug("[TestScenarioDrawerSettingsPanel] Selected path: ", path);
               setModelSelectOpen(false);
             }}
-            validated={isSelectedDmnValid ? undefined : "error"}
-            selections={isSelectedDmnValid ? settingsModel.dmnFilePath?.__$$text : undefined}
+            selected={isSelectedDmnValid ? settingsModel.dmnFilePath?.__$$text : undefined}
           >
-            {!selectedDmnModel
-              ? [
-                  <SelectOption key={undefined} isDisabled>
-                    {i18n.drawer.settings.dmnModelReferenceError}
-                  </SelectOption>,
-                ]
-              : ((allDmnModelNormalizedPosixRelativePaths?.length ?? 0) > 0 &&
+            <SelectList>
+              {!selectedDmnModel ? (
+                <SelectOption key={"dmn-reference-error"} isDisabled>
+                  {i18n.drawer.settings.dmnModelReferenceError}
+                </SelectOption>
+              ) : (
+                ((allDmnModelNormalizedPosixRelativePaths?.length ?? 0) > 0 &&
                   allDmnModelNormalizedPosixRelativePaths?.map((normalizedPosixPathRelativeToTheOpenFile) => (
                     <SelectOption
                       key={normalizedPosixPathRelativeToTheOpenFile}
@@ -204,11 +218,13 @@ function TestScenarioDrawerSettingsPanel() {
                     >
                       {basename(normalizedPosixPathRelativeToTheOpenFile)}
                     </SelectOption>
-                  ))) || [
+                  ))) || (
                   <SelectOption key={"none-dmn"} isDisabled={true} description={""} value={undefined}>
                     {i18n.creationPanel.dmnNoPresent}
-                  </SelectOption>,
-                ]}
+                  </SelectOption>
+                )
+              )}
+            </SelectList>
           </Select>
           <Title className={"kie-scesim-editor-drawer-settings--title"} headingLevel={"h6"}>
             {i18n.drawer.settings.dmnName}
