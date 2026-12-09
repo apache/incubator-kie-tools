@@ -19,17 +19,12 @@
 
 import * as React from "react";
 import { useCallback, useMemo, useState } from "react";
-import { Select, SelectOption, SelectOptionObject, SelectVariant } from "@patternfly/react-core/deprecated";
+import { Select, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
+import { MenuToggle, MenuToggleElement } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import wrapField from "./wrapField";
 import { SelectInputProps } from "./SelectField";
 
 type SelectFieldValue = string | string[];
-
-function isSelectOptionObject(
-  toBeDetermined: string | number | SelectOptionObject
-): toBeDetermined is SelectOptionObject {
-  return typeof toBeDetermined === "object" && !Array.isArray(toBeDetermined) && toBeDetermined !== null;
-}
 
 function SelectInputsField(props: SelectInputProps) {
   const [expanded, setExpanded] = useState<boolean>(false);
@@ -49,21 +44,16 @@ function SelectInputsField(props: SelectInputProps) {
   // Parses the selection to a string or string[]
   // This prevents a bug where the number 0 can't be selected
   const parseSelection = useCallback(
-    (selection: string | number | SelectOptionObject, fieldType: typeof Array): SelectFieldValue => {
-      if (selection === null) {
-        return `${selection}`;
-      }
-      const parsedSelection = isSelectOptionObject(selection) ? selection.toString() : selection;
-
+    (selection: string | number, fieldType: typeof Array): SelectFieldValue => {
       if (fieldType !== Array) {
-        return parsedSelection !== "" ? `${parsedSelection}` : "";
+        return selection !== "" ? `${selection}` : "";
       }
 
       if (Array.isArray(selected)) {
-        if (selected.includes(`${parsedSelection}`)) {
-          return selected.filter((s) => s !== `${parsedSelection}`);
+        if (selected.includes(`${selection}`)) {
+          return selected.filter((s) => s !== `${selection}`);
         }
-        return [`${parsedSelection}`, ...selected];
+        return [`${selection}`, ...selected];
       }
       return [];
     },
@@ -71,7 +61,10 @@ function SelectInputsField(props: SelectInputProps) {
   );
 
   const handleSelect = useCallback(
-    (event: React.MouseEvent | React.ChangeEvent, selection: string | number | SelectOptionObject) => {
+    (event?: React.MouseEvent<Element, MouseEvent>, selection?: string | number) => {
+      if (selection === undefined) {
+        return;
+      }
       if (selection === props.placeholder) {
         props.onChange(undefined);
         setSelected([]);
@@ -83,13 +76,11 @@ function SelectInputsField(props: SelectInputProps) {
           const selectedItems = parseSelection(selection, props.fieldType);
           // If the selection is a number we should convert the selectedItems back to a number
           const onChanged =
-            selection === null
-              ? null
-              : typeof selection === "number"
-                ? Array.isArray(selectedItems)
-                  ? selectedItems.map((item) => JSON.parse(item))
-                  : JSON.parse(selectedItems)
-                : selectedItems;
+            typeof selection === "number"
+              ? Array.isArray(selectedItems)
+                ? selectedItems.map((item) => JSON.parse(item))
+                : JSON.parse(selectedItems)
+              : selectedItems;
           props.onChange(onChanged);
           setSelected(selectedItems);
         }
@@ -99,40 +90,59 @@ function SelectInputsField(props: SelectInputProps) {
     [parseSelection, props]
   );
 
+  const isOptionSelected = useCallback(
+    (value: string | number) => (Array.isArray(selected) ? selected.includes(`${value}`) : selected === `${value}`),
+    [selected]
+  );
+
   const selectOptions = useMemo(() => {
     const options: JSX.Element[] = [];
     if (props.placeholder) {
       options.push(
-        <SelectOption key={`placeholder ${props.allowedValues!.length}`} isPlaceholder value={props.placeholder} />
+        <SelectOption key={`placeholder ${props.allowedValues!.length}`} value={props.placeholder}>
+          {props.placeholder}
+        </SelectOption>
       );
     }
     props.allowedValues?.forEach((value) =>
       options.push(
-        <SelectOption key={value} value={value}>
+        <SelectOption key={value} value={value} isSelected={isOptionSelected(value)}>
           {props.transform ? props.transform(value) : `${value}`}
         </SelectOption>
       )
     );
     return options;
-  }, [props]);
+  }, [props, isOptionSelected]);
+
+  const toggleText = useMemo(() => {
+    if (Array.isArray(selected)) {
+      return selected.length > 0 ? selected.join(", ") : props.placeholder;
+    }
+    return selected ? selected : props.placeholder;
+  }, [selected, props.placeholder]);
 
   return wrapField(
     props as any,
     <div data-testid={"select-inputs-field"} id={props.id}>
       <Select
-        isDisabled={props.disabled}
-        id={props.id}
-        variant={props.fieldType === Array ? SelectVariant.typeaheadMulti : SelectVariant.single}
-        name={props.name}
-        placeholderText={props.placeholder}
         isOpen={expanded}
-        selections={selected}
-        onToggle={(_event, isExpanded) => setExpanded(isExpanded)}
+        selected={selected}
         onSelect={handleSelect}
-        menuAppendTo={props.menuAppendTo}
-        direction={props.direction}
+        onOpenChange={setExpanded}
+        popperProps={{ direction: props.direction, appendTo: props.menuAppendTo ?? "inline" }}
+        toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
+          <MenuToggle
+            ref={toggleRef}
+            isDisabled={props.disabled}
+            isExpanded={expanded}
+            isFullWidth
+            onClick={() => setExpanded((prev) => !prev)}
+          >
+            {toggleText}
+          </MenuToggle>
+        )}
       >
-        {selectOptions}
+        <SelectList>{selectOptions}</SelectList>
       </Select>
     </div>
   );
