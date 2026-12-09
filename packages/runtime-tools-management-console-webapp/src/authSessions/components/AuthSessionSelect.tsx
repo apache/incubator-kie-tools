@@ -18,10 +18,11 @@
  */
 
 import React, { useCallback } from "react";
-import { Select, SelectOption, SelectPosition, SelectProps, SelectVariant } from "@patternfly/react-core/deprecated";
+import { Select, SelectList, SelectOption, SelectPopperProps } from "@patternfly/react-core/dist/js/components/Select";
+import { MenuToggle, MenuToggleElement } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { MenuFooter } from "@patternfly/react-core/dist/js/components/Menu";
 import { useAuthSessionsDispatch, useAuthSessions } from "../AuthSessionsContext";
 import { useMemo, useState } from "react";
-import { ValidatedOptions } from "@patternfly/react-core/dist/js/helpers";
 import { Button, ButtonVariant } from "@patternfly/react-core/dist/js/components/Button";
 import { PlusIcon } from "@patternfly/react-icons/dist/js/icons/plus-icon";
 import { ExclamationCircleIcon } from "@patternfly/react-icons/dist/js/icons/exclamation-circle-icon";
@@ -34,8 +35,8 @@ import { useNavigate } from "react-router";
 
 export type AuthSessionSelectProps = {
   isPlain: boolean;
-  position?: SelectPosition;
-  menuAppendTo?: SelectProps["menuAppendTo"];
+  position?: SelectPopperProps["position"];
+  menuAppendTo?: SelectPopperProps["appendTo"];
 };
 
 export function AuthSessionSelect({ isPlain, position, menuAppendTo }: AuthSessionSelectProps) {
@@ -46,12 +47,7 @@ export function AuthSessionSelect({ isPlain, position, menuAppendTo }: AuthSessi
   const routes = useRoutes();
   const navigate = useNavigate();
 
-  const validated = useMemo(() => {
-    if (!currentAuthSession) {
-      return ValidatedOptions.warning; // no authSession selected
-    }
-    return ValidatedOptions.default;
-  }, [currentAuthSession]);
+  const isWarning = !currentAuthSession; // no authSession selected
 
   const unfilteredItems = useMemo(() => {
     return [...authSessions.values()].map((authSession) => {
@@ -63,14 +59,14 @@ export function AuthSessionSelect({ isPlain, position, menuAppendTo }: AuthSessi
   }, [authSessions]);
 
   const onSelect = useCallback(
-    (e: React.ChangeEvent<Element>, value: string) => {
-      e.stopPropagation();
+    (e: React.MouseEvent<Element, MouseEvent> | undefined, value: string | number | undefined) => {
+      e?.stopPropagation();
       setAuthSessionSelectorOpen(false);
       if (!value) {
         return;
       }
 
-      const selectedAuthSession = authSessions.get(value);
+      const selectedAuthSession = authSessions.get(value as string);
       if (selectedAuthSession) {
         onSelectAuthSession?.(selectedAuthSession);
       }
@@ -80,52 +76,43 @@ export function AuthSessionSelect({ isPlain, position, menuAppendTo }: AuthSessi
 
   return (
     <Select
-      toggleIcon={<UserIcon />}
-      position={position}
-      validated={validated}
-      variant={SelectVariant.single}
-      selections={currentAuthSession?.id ?? "Select connected runtime"}
       isOpen={isAuthSessionSelectorOpen}
-      onToggle={(_event, val) => setAuthSessionSelectorOpen(val)}
-      isPlain={validated === ValidatedOptions.default ? isPlain : false}
+      selected={currentAuthSession?.id}
       onSelect={onSelect}
-      className={`kogito-management-console__auth-session-select ${isPlain ? "kie-tools--masthead-hoverable-dark" : ""}`}
-      menuAppendTo={menuAppendTo ?? "parent"}
-      maxHeight={"400px"}
-      style={{ minWidth: "400px" }}
-      footer={
-        <Button
-          variant={ButtonVariant.link}
-          style={{ width: "100%", textAlign: "left", padding: "0" }}
-          icon={<PlusIcon />}
-          onClick={() => {
-            setIsNewAuthSessionModalOpen(true);
-          }}
+      onOpenChange={setAuthSessionSelectorOpen}
+      popperProps={{ position, appendTo: menuAppendTo ?? "inline", minWidth: "400px" }}
+      maxMenuHeight={"400px"}
+      toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
+        <MenuToggle
+          ref={toggleRef}
+          icon={<UserIcon />}
+          variant={isPlain && !isWarning ? "plainText" : "default"}
+          status={isWarning ? "warning" : undefined}
+          isExpanded={isAuthSessionSelectorOpen}
+          onClick={() => setAuthSessionSelectorOpen((prev) => !prev)}
+          className={`kogito-management-console__auth-session-select ${isPlain ? "kie-tools--masthead-hoverable-dark" : ""}`}
+          style={{ minWidth: "400px" }}
         >
-          Connect to a runtime...
-        </Button>
-      }
+          {currentAuthSession?.id ?? "Select connected runtime"}
+        </MenuToggle>
+      )}
     >
-      {[
-        <Button
-          key={"title"}
-          style={{ width: "100%", textAlign: "left" }}
-          onClick={() => {
-            navigate(routes.home.path({}));
-          }}
-          variant={ButtonVariant.link}
-        >
-          Manage...
-        </Button>,
-        <div
-          key={"divider"}
-          style={{ boxShadow: "var(--pf-v5-global--BoxShadow--sm-top)", marginTop: "8px", height: "8px" }}
-        />,
-        ...unfilteredItems.map((item) => (
+      <Button
+        style={{ width: "100%", textAlign: "left" }}
+        onClick={() => {
+          navigate(routes.home.path({}));
+        }}
+        variant={ButtonVariant.link}
+      >
+        Manage...
+      </Button>
+      <div style={{ boxShadow: "var(--pf-v5-global--BoxShadow--sm-top)", marginTop: "8px", height: "8px" }} />
+      <SelectList>
+        {unfilteredItems.map((item) => (
           <SelectOption
             key={item.authSession.id}
             value={item.authSession.id}
-            disabled={item.authSession.status === AuthSessionStatus.INVALID}
+            isDisabled={item.authSession.status === AuthSessionStatus.INVALID}
             className={
               item.authSession.status === AuthSessionStatus.INVALID
                 ? "kogito-management-console__auth-session-select-disabled"
@@ -146,8 +133,20 @@ export function AuthSessionSelect({ isPlain, position, menuAppendTo }: AuthSessi
               )}
             </Flex>
           </SelectOption>
-        )),
-      ]}
+        ))}
+      </SelectList>
+      <MenuFooter>
+        <Button
+          variant={ButtonVariant.link}
+          style={{ width: "100%", textAlign: "left", padding: "0" }}
+          icon={<PlusIcon />}
+          onClick={() => {
+            setIsNewAuthSessionModalOpen(true);
+          }}
+        >
+          Connect to a runtime...
+        </Button>
+      </MenuFooter>
     </Select>
   );
 }
