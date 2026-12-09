@@ -33,7 +33,6 @@ import { ResponsiveDropdown } from "../ResponsiveDropdown/ResponsiveDropdown";
 import { ResponsiveDropdownToggle } from "../ResponsiveDropdown/ResponsiveDropdownToggle";
 import CaretDownIcon from "@patternfly/react-icons/dist/js/icons/caret-down-icon";
 import { AuthSessionSelect } from "../authSessions/AuthSessionSelect";
-import { SelectPosition } from "@patternfly/react-core/deprecated";
 import { AccountsDispatchActionKind, useAccountsDispatch } from "../accounts/AccountsContext";
 import { PromiseStateStatus, useLivePromiseState } from "@kie-tools-core/react-hooks/dist/PromiseState";
 import { useAuthSession, useAuthSessions } from "../authSessions/AuthSessionsContext";
@@ -230,7 +229,7 @@ export function DevDeploymentsDropdown() {
         dropdownItems={[
           <div style={{ padding: "8px 16px", minWidth: "400px" }} key={"cloud-auth-session-select"}>
             <AuthSessionSelect
-              position={SelectPosition.right}
+              position="right"
               authSessionId={authSessionId}
               setAuthSessionId={(newAuthSessionId) => {
                 setAuthSessionId(newAuthSessionId);

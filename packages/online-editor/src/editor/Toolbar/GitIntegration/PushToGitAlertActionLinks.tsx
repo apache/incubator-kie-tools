@@ -24,7 +24,6 @@ import { AccountsDispatchActionKind, useAccountsDispatch } from "../../../accoun
 import { WorkspaceKind } from "@kie-tools-core/workspaces-git-fs/dist/worker/api/WorkspaceOrigin";
 import { Alert, AlertActionLink } from "@patternfly/react-core/dist/js/components/Alert";
 import { switchExpression } from "@kie-tools-core/switch-expression-ts";
-import { SelectPosition } from "@patternfly/react-core/deprecated";
 import { AuthProviderGroup } from "../../../authProviders/AuthProvidersApi";
 
 export function PushToGitAlertActionLinks(props: {
@@ -67,7 +66,7 @@ export function PushToGitAlertActionLinks(props: {
             <>
               <AuthSessionSelect
                 title={`Select Git authentication for '${props.workspaceDescriptor?.name}'...`}
-                position={SelectPosition.right}
+                position="right"
                 isPlain={false}
                 authSessionId={props.workspaceDescriptor?.gitAuthSessionId}
                 showOnlyThisAuthProviderGroupWhenConnectingToNewAccount={AuthProviderGroup.GIT}

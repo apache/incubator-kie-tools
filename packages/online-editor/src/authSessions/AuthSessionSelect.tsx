@@ -21,11 +21,12 @@ import * as React from "react";
 import {
   Select,
   SelectGroup,
+  SelectList,
   SelectOption,
-  SelectPosition,
-  SelectProps,
-  SelectVariant,
-} from "@patternfly/react-core/deprecated";
+  SelectPopperProps,
+} from "@patternfly/react-core/dist/js/components/Select";
+import { MenuToggle, MenuToggleElement } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { MenuFooter } from "@patternfly/react-core/dist/js/components/Menu";
 import { AuthProviderIcon } from "../authProviders/AuthProviderIcon";
 import { useAuthSession, useAuthSessions } from "./AuthSessionsContext";
 import { AuthProvider, AuthProviderGroup } from "../authProviders/AuthProvidersApi";
@@ -71,9 +72,9 @@ export function AuthSessionSelect(props: {
   setAuthSessionId: React.Dispatch<React.SetStateAction<string | undefined>>;
   isPlain: boolean;
   title: string;
-  position?: SelectPosition;
+  position?: "right" | "left";
   filter: AuthSessionSelectFilter;
-  menuAppendTo?: SelectProps["menuAppendTo"];
+  menuAppendTo?: SelectPopperProps["appendTo"];
   showOnlyThisAuthProviderGroupWhenConnectingToNewAccount: AuthProviderGroup | undefined;
 }) {
   const [isAuthSessionSelectorOpen, setAuthSessionSelectorOpen] = useState(false);
@@ -125,6 +126,26 @@ export function AuthSessionSelect(props: {
     return { filteredItemsByGroup, groups: filtered?.groups };
   }, [props, unfilteredItems]);
 
+  const toggleContent = useMemo(() => {
+    if (!props.authSessionId || !authSession) {
+      return selectedAuthSessionId;
+    }
+    const authProvider = unfilteredItems.find((item) => item.authSession.id === authSession.id)?.authProvider;
+    const label =
+      authSession.type === "none"
+        ? AUTH_SESSION_NONE.login
+        : authSession.type === "git"
+          ? authSession.login
+          : authSession.namespace;
+    return (
+      <>
+        <AuthProviderIcon authProvider={authProvider} size="md" />
+        &nbsp;&nbsp;
+        {label}
+      </>
+    );
+  }, [authSession, props.authSessionId, selectedAuthSessionId, unfilteredItems]);
+
   // Always start the Select with showMore = false.
   useEffect(() => {
     if (!isAuthSessionSelectorOpen) {
@@ -137,169 +158,180 @@ export function AuthSessionSelect(props: {
 
   return (
     <Select
-      position={props.position}
-      validated={validated}
-      variant={SelectVariant.single}
-      selections={selectedAuthSessionId}
       isOpen={isAuthSessionSelectorOpen}
-      onToggle={(_event, val) => setAuthSessionSelectorOpen(val)}
-      isPlain={validated === ValidatedOptions.default ? props.isPlain : false}
+      selected={selectedAuthSessionId}
       onSelect={(e, value) => {
-        e.stopPropagation();
+        e?.stopPropagation();
         props.setAuthSessionId(value as string);
         setAuthSessionSelectorOpen(false);
       }}
-      className={props.isPlain ? "kie-tools--masthead-hoverable" : ""}
-      menuAppendTo={props.menuAppendTo ?? "parent"}
-      style={{ minWidth: "300px", maxHeight: "300px", overflowY: "scroll" }}
-      footer={
-        <>
-          {showedGroups?.length !== groups?.length && (
-            <>
-              <Button
-                variant={ButtonVariant.link}
-                isInline={true}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setShowMore((prev) => !prev);
-                }}
-              >
-                Show {showMore ? "less" : "more"}
-              </Button>
-              <Divider style={{ margin: "16px 0" }} />
-            </>
-          )}
-          <Button
-            variant={ButtonVariant.link}
-            isInline={true}
-            icon={<PlusIcon />}
-            onClick={() =>
-              accountsDispatch({
-                kind: AccountsDispatchActionKind.SELECT_AUTH_PROVIDER,
-                authProviderGroup: props.showOnlyThisAuthProviderGroupWhenConnectingToNewAccount,
-                onNewAuthSession: (newAuthSession) => props.setAuthSessionId(newAuthSession.id),
-              })
-            }
-          >
-            Connect to an account...
-          </Button>
-        </>
-      }
+      onOpenChange={setAuthSessionSelectorOpen}
+      popperProps={{
+        position: props.position,
+        appendTo: props.menuAppendTo ?? "inline",
+        minWidth: "300px",
+      }}
+      maxMenuHeight={"300px"}
+      isScrollable={true}
+      toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
+        <MenuToggle
+          ref={toggleRef}
+          isFullWidth={true}
+          variant={props.isPlain && validated === ValidatedOptions.default ? "plainText" : "default"}
+          status={validated === ValidatedOptions.warning ? "warning" : undefined}
+          isExpanded={isAuthSessionSelectorOpen}
+          onClick={() => setAuthSessionSelectorOpen((prev) => !prev)}
+          className={props.isPlain ? "kie-tools--masthead-hoverable" : ""}
+          style={{ minWidth: "300px" }}
+        >
+          {toggleContent}
+        </MenuToggle>
+      )}
     >
-      {[
-        // Title
-        ...[
-          ...(filteredItemsByGroup.size > 0
-            ? [
-                <div key={"title"}>
-                  <TextContent style={{ fontStyle: "italic", padding: "8px", opacity: "0.8" }}>
-                    <Text component={TextVariants.small}>{props.title}</Text>
-                  </TextContent>
-                </div>,
-              ]
-            : []),
-        ],
+      {filteredItemsByGroup.size > 0 && (
+        <TextContent style={{ fontStyle: "italic", padding: "8px", opacity: "0.8" }}>
+          <Text component={TextVariants.small}>{props.title}</Text>
+        </TextContent>
+      )}
 
-        ...[...filteredItemsByGroup.entries()].flatMap(([groupLabel, items]) => {
-          // The selected item should always be rendered as an option.
-          if (
-            !items.find((a) => a.authSession.id === props.authSessionId) &&
-            groups?.find(({ label }) => label === groupLabel)?.hidden &&
-            !showMore
-          ) {
-            return [];
-          }
+      {[...filteredItemsByGroup.entries()].flatMap(([groupLabel, items]) => {
+        // The selected item should always be rendered as an option.
+        if (
+          !items.find((a) => a.authSession.id === props.authSessionId) &&
+          groups?.find(({ label }) => label === groupLabel)?.hidden &&
+          !showMore
+        ) {
+          return [];
+        }
 
-          return [
-            ...[
-              ...(shouldShowGroups
-                ? [
-                    <SelectGroup
-                      key={groupLabel}
-                      label={groupLabel}
-                      style={{ boxShadow: "var(--pf-v5-global--BoxShadow--sm-top)", marginTop: "8px" }}
-                    ></SelectGroup>,
-                  ]
-                : [
-                    <div
-                      key={uuid()}
-                      style={{ boxShadow: "var(--pf-v5-global--BoxShadow--sm-top)", marginTop: "8px", height: "8px" }}
-                    />,
-                  ]),
-            ],
+        const options = intercalate(
+          (id) => <Divider key={`${id}-divider`} component="li" inset={{ default: "insetMd" }} />,
+          items.flatMap(({ authSession, authProvider }) => {
+            // The selected item should always be rendered as an option.
+            if (
+              authSession.id !== props.authSessionId &&
+              groups?.find(({ label }) => label === groupLabel)?.hidden &&
+              !showMore
+            ) {
+              return [];
+            }
+            const isInvalidSession = authSessionStatus.get(authSession.id) === AuthSessionStatus.INVALID;
+            if (authSession.type === "none") {
+              return [
+                <SelectOption key={AUTH_SESSION_NONE.id} value={AUTH_SESSION_NONE.id} description={<i>{}</i>}>
+                  <AuthProviderIcon authProvider={undefined} size="md" />
+                  &nbsp;&nbsp;
+                  {AUTH_SESSION_NONE.login}
+                </SelectOption>,
+              ];
+            }
 
-            ...intercalate(
-              (id) => <Divider key={`${id}-divider`} inset={{ default: "insetMd" }} />,
-              items.flatMap(({ authSession, authProvider }) => {
-                // The selected item should always be rendered as an option.
-                if (
-                  authSession.id !== props.authSessionId &&
-                  groups?.find(({ label }) => label === groupLabel)?.hidden &&
-                  !showMore
-                ) {
-                  return [];
-                }
-                const isInvalidSession = authSessionStatus.get(authSession.id) === AuthSessionStatus.INVALID;
-                if (authSession.type === "none") {
-                  return [
-                    <SelectOption key={AUTH_SESSION_NONE.id} value={AUTH_SESSION_NONE.id} description={<i>{}</i>}>
-                      <AuthProviderIcon authProvider={undefined} size="md" />
+            if (authSession.type === "git") {
+              return [
+                <SelectOption key={authSession.id} value={authSession.id} description={<i>{authProvider?.name}</i>}>
+                  <Flex justifyContent={{ default: "justifyContentSpaceBetween" }}>
+                    <FlexItem>
+                      <AuthProviderIcon authProvider={authProvider} size="md" />
                       &nbsp;&nbsp;
-                      {AUTH_SESSION_NONE.login}
-                    </SelectOption>,
-                  ];
-                }
+                      {authSession.login}
+                    </FlexItem>
+                    {authSessionStatus.get(authSession.id) === AuthSessionStatus.INVALID && (
+                      <FlexItem style={{ zIndex: 99999 }}>
+                        <InvalidAuthSessionIcon />
+                      </FlexItem>
+                    )}
+                  </Flex>
+                </SelectOption>,
+                ...(isInvalidSession
+                  ? [
+                      <li role="none" key={`reauth-${authSession.id}`}>
+                        <ReAuthenticateButton authSession={authSession} />
+                      </li>,
+                    ]
+                  : []),
+              ];
+            }
 
-                if (authSession.type === "git") {
-                  return [
-                    <SelectOption key={authSession.id} value={authSession.id} description={<i>{authProvider?.name}</i>}>
-                      <Flex justifyContent={{ default: "justifyContentSpaceBetween" }}>
-                        <FlexItem>
-                          <AuthProviderIcon authProvider={authProvider} size="md" />
-                          &nbsp;&nbsp;
-                          {authSession.login}
-                        </FlexItem>
-                        {authSessionStatus.get(authSession.id) === AuthSessionStatus.INVALID && (
-                          <FlexItem style={{ zIndex: 99999 }}>
-                            <InvalidAuthSessionIcon />
-                          </FlexItem>
-                        )}
-                      </Flex>
-                    </SelectOption>,
-                    ...(isInvalidSession
-                      ? [<ReAuthenticateButton key={`reauth-${authSession.id}`} authSession={authSession} />]
-                      : []),
-                  ];
-                }
+            if (authSession.type === "openshift" || authSession.type === "kubernetes") {
+              return [
+                <SelectOption key={authSession.id} value={authSession.id} description={<i>{authProvider?.name}</i>}>
+                  <Flex justifyContent={{ default: "justifyContentSpaceBetween" }}>
+                    <FlexItem>
+                      <AuthProviderIcon authProvider={authProvider} size="md" />
+                      &nbsp;&nbsp;
+                      {authSession.namespace}
+                    </FlexItem>
+                    {authSessionStatus.get(authSession.id) === AuthSessionStatus.INVALID && (
+                      <FlexItem style={{ zIndex: 99999 }}>
+                        <InvalidAuthSessionIcon />
+                      </FlexItem>
+                    )}
+                  </Flex>
+                </SelectOption>,
+                ...(isInvalidSession
+                  ? [
+                      <li role="none" key={`reauth-${authSession.id}`}>
+                        <ReAuthenticateButton authSession={authSession} />
+                      </li>,
+                    ]
+                  : []),
+              ];
+            }
 
-                if (authSession.type === "openshift" || authSession.type === "kubernetes") {
-                  return [
-                    <SelectOption key={authSession.id} value={authSession.id} description={<i>{authProvider?.name}</i>}>
-                      <Flex justifyContent={{ default: "justifyContentSpaceBetween" }}>
-                        <FlexItem>
-                          <AuthProviderIcon authProvider={authProvider} size="md" />
-                          &nbsp;&nbsp;
-                          {authSession.namespace}
-                        </FlexItem>
-                        {authSessionStatus.get(authSession.id) === AuthSessionStatus.INVALID && (
-                          <FlexItem style={{ zIndex: 99999 }}>
-                            <InvalidAuthSessionIcon />
-                          </FlexItem>
-                        )}
-                      </Flex>
-                    </SelectOption>,
-                    ...(isInvalidSession
-                      ? [<ReAuthenticateButton key={`reauth-${authSession.id}`} authSession={authSession} />]
-                      : []),
-                  ];
-                }
+            return [];
+          })
+        );
 
-                return [];
-              })
-            ),
-          ];
-        }),
-      ]}
+        return shouldShowGroups
+          ? [
+              <SelectGroup
+                key={groupLabel}
+                label={groupLabel}
+                style={{ boxShadow: "var(--pf-v5-global--BoxShadow--sm-top)", marginTop: "8px" }}
+              >
+                <SelectList>{options}</SelectList>
+              </SelectGroup>,
+            ]
+          : [
+              <div
+                key={`${groupLabel}-separator`}
+                style={{ boxShadow: "var(--pf-v5-global--BoxShadow--sm-top)", marginTop: "8px", height: "8px" }}
+              />,
+              <SelectList key={`${groupLabel}-list`}>{options}</SelectList>,
+            ];
+      })}
+
+      <MenuFooter>
+        {showedGroups?.length !== groups?.length && (
+          <>
+            <Button
+              variant={ButtonVariant.link}
+              isInline={true}
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowMore((prev) => !prev);
+              }}
+            >
+              Show {showMore ? "less" : "more"}
+            </Button>
+            <Divider style={{ margin: "16px 0" }} />
+          </>
+        )}
+        <Button
+          variant={ButtonVariant.link}
+          isInline={true}
+          icon={<PlusIcon />}
+          onClick={() =>
+            accountsDispatch({
+              kind: AccountsDispatchActionKind.SELECT_AUTH_PROVIDER,
+              authProviderGroup: props.showOnlyThisAuthProviderGroupWhenConnectingToNewAccount,
+              onNewAuthSession: (newAuthSession) => props.setAuthSessionId(newAuthSession.id),
+            })
+          }
+        >
+          Connect to an account...
+        </Button>
+      </MenuFooter>
     </Select>
   );
 }
