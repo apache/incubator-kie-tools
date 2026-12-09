@@ -22,7 +22,8 @@ import { WorkspaceDescriptor } from "@kie-tools-core/workspaces-git-fs/dist/work
 import { Button } from "@patternfly/react-core/dist/js/components/Button";
 import { Divider } from "@patternfly/react-core/dist/js/components/Divider";
 import { Flex, FlexItem } from "@patternfly/react-core/dist/js/layouts/Flex";
-import { Select, SelectGroup, SelectOption, SelectVariant } from "@patternfly/react-core/deprecated";
+import { Select, SelectGroup, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
+import { MenuToggle, MenuToggleElement } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import { useCallback, useEffect, useState } from "react";
 import { AuthProviderType, isSupportedGitAuthProviderType } from "../../../authProviders/AuthProvidersApi";
 import { useAuthProvider } from "../../../authProviders/AuthProvidersContext";
@@ -215,40 +216,65 @@ export const LoadOrganizationsSelect = ({ onSelect, workspace, readonly, actionT
     }
     options.push(
       <SelectGroup label={i18n.loadOrganizationsSelect[authProvider.type].user} key="group1" hidden={hideUser}>
-        <SelectOption key={0} value={getSelectOptionValue(authInfo!.username, "user")}>
-          <Flex>
-            <FlexItem>
-              <UserIcon />
-            </FlexItem>
-            <FlexItem>{authInfo?.username}</FlexItem>
-          </Flex>
-        </SelectOption>
+        <SelectList>
+          <SelectOption
+            key={0}
+            value={getSelectOptionValue(authInfo!.username, "user")}
+            isSelected={
+              internalSelectedOption?.kind === "user" && internalSelectedOption.toString() === authInfo?.username
+            }
+          >
+            <Flex>
+              <FlexItem>
+                <UserIcon />
+              </FlexItem>
+              <FlexItem>{authInfo?.username}</FlexItem>
+            </Flex>
+          </SelectOption>
+        </SelectList>
       </SelectGroup>
     );
     if (organizations && organizations?.length > 0) {
       if (!hideUser) {
-        options.push(<Divider component="li" key={1} />);
+        options.push(<Divider key={1} />);
       }
       options.push(
         <SelectGroup
           label={isGitlabSnippet ? "GitLab Projects" : i18n.loadOrganizationsSelect[authProvider.type].organizations}
           key="group2"
         >
-          {organizations?.map((it, index) => (
-            <SelectOption key={2 + index} value={getSelectOptionValue(it, "organization")}>
-              <Flex>
-                <FlexItem>
-                  <UsersIcon />
-                </FlexItem>
-                <FlexItem>{it.name}</FlexItem>
-              </Flex>
-            </SelectOption>
-          ))}
+          <SelectList>
+            {organizations?.map((it, index) => (
+              <SelectOption
+                key={2 + index}
+                value={getSelectOptionValue(it, "organization")}
+                isSelected={
+                  internalSelectedOption?.kind === "organization" &&
+                  (internalSelectedOption.selectedOption as Organization)?.value === it.value
+                }
+              >
+                <Flex>
+                  <FlexItem>
+                    <UsersIcon />
+                  </FlexItem>
+                  <FlexItem>{it.name}</FlexItem>
+                </Flex>
+              </SelectOption>
+            ))}
+          </SelectList>
         </SelectGroup>
       );
     }
     return options;
-  }, [authInfo, authProvider, hideUser, i18n.loadOrganizationsSelect, organizations, isGitlabSnippet]);
+  }, [
+    authInfo,
+    authProvider,
+    hideUser,
+    i18n.loadOrganizationsSelect,
+    organizations,
+    isGitlabSnippet,
+    internalSelectedOption,
+  ]);
 
   if (!authProvider || !isSupportedGitAuthProviderType(authProvider?.type)) {
     return <></>;
@@ -258,20 +284,28 @@ export const LoadOrganizationsSelect = ({ onSelect, workspace, readonly, actionT
       <FlexItem grow={{ default: "grow" }}>
         {authProvider && isSupportedGitAuthProviderType(authProvider.type) && (
           <Select
-            variant={SelectVariant.single}
             isOpen={isOrganizationDropdownOpen}
-            onSelect={(_, selection: SelectOptionObjectType) => {
+            onSelect={(_event, selection) => {
               setOrganizationDropdownOpen(false);
-              setSelectedOption(selection);
+              setSelectedOption(selection as unknown as SelectOptionObjectType);
             }}
-            toggleIcon={switchExpression(authProvider.type, {
-              bitbucket: <BitbucketIcon />,
-              github: <GithubIcon />,
-              gitlab: <GitlabIcon />,
-            })}
-            onToggle={(_event, val) => setOrganizationDropdownOpen(val)}
-            selections={internalSelectedOption}
-            isDisabled={readonly}
+            onOpenChange={setOrganizationDropdownOpen}
+            toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
+              <MenuToggle
+                ref={toggleRef}
+                onClick={() => setOrganizationDropdownOpen((isOpen) => !isOpen)}
+                isExpanded={isOrganizationDropdownOpen}
+                isDisabled={readonly}
+                isFullWidth={true}
+                icon={switchExpression(authProvider.type, {
+                  bitbucket: <BitbucketIcon />,
+                  github: <GithubIcon />,
+                  gitlab: <GitlabIcon />,
+                })}
+              >
+                {internalSelectedOption?.toString()}
+              </MenuToggle>
+            )}
           >
             {selectOptions}
           </Select>
