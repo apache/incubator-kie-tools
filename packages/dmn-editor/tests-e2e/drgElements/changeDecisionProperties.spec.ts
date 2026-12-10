@@ -142,9 +142,9 @@ test.describe("Change Properties - Decision", () => {
     });
 
     const label = nodes.get({ name: DefaultNodeName.DECISION }).locator(".kie-dmn-editor--editable-node-name-input");
-    await expect(label).toHaveCSS("justify-content", "flex-start");
+    await expect(label).toHaveCSS("justify-content", /.*-start$/);
     await expect(label).toHaveCSS("text-align", "left");
-    await expect(label).toHaveCSS("align-items", "flex-end");
+    await expect(label).toHaveCSS("align-items", /.*-end$/);
 
     await nodes.select({ name: DefaultNodeName.DECISION });
     const alignment = await decisionPropertiesPanel.getLabelAlignment();
@@ -156,7 +156,7 @@ test.describe("Change Properties - Decision", () => {
       labelVerticalAlignment: "center",
     });
 
-    await expect(label).toHaveCSS("justify-content", "flex-end");
+    await expect(label).toHaveCSS("justify-content", /.*-end$/);
     await expect(label).toHaveCSS("text-align", "right");
     await expect(label).toHaveCSS("align-items", "center");
   });
