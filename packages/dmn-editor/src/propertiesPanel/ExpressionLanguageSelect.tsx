@@ -19,15 +19,13 @@
 
 import * as React from "react";
 import { useState, useRef, useMemo, useCallback } from "react";
+import { Select, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import {
-  Select,
-  SelectList,
-  SelectOption,
-  MenuToggle,
   TextInputGroup,
   TextInputGroupMain,
   TextInputGroupUtilities,
-} from "@patternfly/react-core";
+} from "@patternfly/react-core/dist/js/components/TextInputGroup";
 import { Button } from "@patternfly/react-core/dist/js/components/Button";
 import { TimesIcon } from "@patternfly/react-icons/dist/js/icons/times-icon";
 import { useSettings } from "../settings/DmnEditorSettingsContext";

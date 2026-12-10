@@ -35,16 +35,13 @@ import {
 import { Form, FormGroup } from "@patternfly/react-core/dist/js/components/Form";
 import { Modal, ModalVariant } from "@patternfly/react-core/dist/js/components/Modal";
 import { PageSection } from "@patternfly/react-core/dist/js/components/Page";
+import { Select, SelectGroup, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import {
-  MenuToggle,
-  Select,
-  SelectGroup,
-  SelectList,
-  SelectOption,
   TextInputGroup,
   TextInputGroupMain,
   TextInputGroupUtilities,
-} from "@patternfly/react-core";
+} from "@patternfly/react-core/dist/js/components/TextInputGroup";
 import { TimesIcon } from "@patternfly/react-icons/dist/js/icons/times-icon";
 import { Flex } from "@patternfly/react-core/dist/js/layouts/Flex";
 import { Gallery } from "@patternfly/react-core/dist/js/layouts/Gallery";
