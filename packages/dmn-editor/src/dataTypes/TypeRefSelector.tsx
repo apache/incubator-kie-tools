@@ -18,15 +18,9 @@
  */
 
 import { DmnBuiltInDataType, DmnDataType, generateUuid } from "@kie-tools/boxed-expression-component/dist/api";
-import {
-  MenuToggle,
-  Select,
-  SelectGroup,
-  SelectList,
-  SelectOption,
-  TextInputGroup,
-  TextInputGroupMain,
-} from "@patternfly/react-core";
+import { Select, SelectGroup, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { TextInputGroup, TextInputGroupMain } from "@patternfly/react-core/dist/js/components/TextInputGroup";
 import * as React from "react";
 import { useCallback, useRef, useState, useMemo } from "react";
 import { TypeRefLabel } from "./TypeRefLabel";
