@@ -25,10 +25,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Verifies that unbraced control-flow statements ({@code if}/{@code else if}/{@code else},
- * {@code for}, {@code while}) in a DRL consequence are indented following standard Java rules:
- * the single-statement body sits one level in from its header, an {@code else} clause
- * aligns back to the depth of the matching {@code if}, and following sibling statements
- * return to the enclosing base indentation depth.
+ * {@code for}, {@code while}, {@code do}, {@code switch}, {@code try}/{@code catch}/
+ * {@code finally}, {@code synchronized}) in a DRL consequence are indented following
+ * standard Java rules: the single-statement body sits one level in from its header, a
+ * trailing clause ({@code else}, {@code catch}, {@code finally}, {@code while} of a
+ * do-while) aligns back to the depth of the header it binds to, and following sibling
+ * statements return to the enclosing base indentation depth.
  */
 class FormatterConsequenceIfElseTest {
 
@@ -130,7 +132,7 @@ class FormatterConsequenceIfElseTest {
         assertStable(out);
     }
 
-    // ── 8. Allman-style next-line opening brace (Copilot Finding 1) ──────────
+    // ── 8. Allman-style next-line opening brace ──────────────────────────────
 
     @Test
     void allmanStyleBracedIfNextLineBrace() {
@@ -154,7 +156,7 @@ class FormatterConsequenceIfElseTest {
         assertStable(out);
     }
 
-    // ── 9. Retain outer context through nested braced bodies (Copilot Finding 2)
+    // ── 9. Nested braced body keeps the enclosing unbraced context ───────────
 
     @Test
     void nestedBracedIfInsideUnbracedIf() {
@@ -166,7 +168,7 @@ class FormatterConsequenceIfElseTest {
         assertStable(out);
     }
 
-    // ── 10. Restore depth for all completed conditionals (Copilot Finding 3) ──
+    // ── 10. Depth restored after nested unbraced if/else completes ───────────
 
     @Test
     void nestedUnbracedIfElseRestoresDepthToRoot() {
@@ -241,6 +243,94 @@ class FormatterConsequenceIfElseTest {
 
         assertThat(out).contains(
                 "    if ( $o.isActive() )\n      if ( $o.isUrgent() ) {\n        expedite( $o );\n      } else {\n        hold( $o );\n      }\n    afterChain();\n");
+        assertStable(out);
+    }
+
+    // ── 13. Next-line else after a braced if binds to that if ────────────────
+
+    @Test
+    void elseOnNextLineAfterBracedIfBindsToThatIf() {
+        String out = DRLFormatter.format(rule(
+                "    if( $o.isActive() )\n    if( $o.isUrgent() ) {\n    expedite( $o );\n    }\n"
+                + "    else\n    hold( $o );\n    afterChain();"));
+
+        assertThat(out).contains(
+                "    if ( $o.isActive() )\n      if ( $o.isUrgent() ) {\n        expedite( $o );\n      }\n"
+                + "      else\n        hold( $o );\n    afterChain();\n");
+        assertStable(out);
+    }
+
+    // ── 14. Next-line catch/finally align with their try ─────────────────────
+
+    @Test
+    void catchOnNextLineAlignsWithTry() {
+        String out = DRLFormatter.format(rule(
+                "    for( Object item : $o.getItems() )\n    try {\n    process( item );\n    }\n"
+                + "    catch( Exception e ) {\n    log( e );\n    }\n    afterChain();"));
+
+        assertThat(out).contains(
+                "    for ( Object item : $o.getItems() )\n      try {\n        process( item );\n      }\n"
+                + "      catch ( Exception e ) {\n        log( e );\n      }\n    afterChain();\n");
+        assertStable(out);
+    }
+
+    @Test
+    void finallyOnNextLineAlignsWithTry() {
+        String out = DRLFormatter.format(rule(
+                "    if( $o.isActive() )\n    try {\n    work();\n    }\n"
+                + "    catch( Exception e ) {\n    recover( e );\n    }\n"
+                + "    finally {\n    cleanup();\n    }\n    afterChain();"));
+
+        assertThat(out).contains(
+                "    if ( $o.isActive() )\n      try {\n        work();\n      }\n"
+                + "      catch ( Exception e ) {\n        recover( e );\n      }\n"
+                + "      finally {\n        cleanup();\n      }\n    afterChain();\n");
+        assertStable(out);
+    }
+
+    // ── 15. Next-line else after a braced loop binds to the enclosing if ─────
+
+    @Test
+    void elseOnNextLineAfterBracedLoopBindsToEnclosingIf() {
+        String out = DRLFormatter.format(rule(
+                "    if( $o.isActive() )\n    for( Object item : $o.getItems() ) {\n    process( item );\n    }\n"
+                + "    else\n    skip();\n    afterChain();"));
+
+        assertThat(out).contains(
+                "    if ( $o.isActive() )\n      for ( Object item : $o.getItems() ) {\n        process( item );\n      }\n"
+                + "    else\n      skip();\n    afterChain();\n");
+        assertStable(out);
+    }
+
+    // ── 16. do-while and switch as unbraced bodies ───────────────────────────
+
+    @Test
+    void unbracedDoIndentsBodyAndWhileStaysAtDoDepth() {
+        String out = DRLFormatter.format(rule(
+                "    do\n    iterate();\n    while( iter.hasNext() );\n    afterChain();"));
+
+        assertThat(out).contains(
+                "    do\n      iterate();\n    while ( iter.hasNext() );\n    afterChain();\n");
+        assertStable(out);
+    }
+
+    @Test
+    void switchAsUnbracedBodyIndentsNextLineBlock() {
+        String out = DRLFormatter.format(rule(
+                "    if( $o.isActive() )\n    switch( $o.getKind() )\n    {\n    case 1:\n    ship( $o );\n    }\n    afterChain();"));
+
+        assertThat(out).contains(
+                "    if ( $o.isActive() )\n      switch ( $o.getKind() )\n      {\n        case 1:\n          ship( $o );\n      }\n    afterChain();\n");
+        assertStable(out);
+    }
+
+    @Test
+    void synchronizedAsUnbracedBodyIndentsBlock() {
+        String out = DRLFormatter.format(rule(
+                "    if( $o.isActive() )\n    synchronized( $o ) {\n    work();\n    }\n    afterChain();"));
+
+        assertThat(out).contains(
+                "    if ( $o.isActive() )\n      synchronized ( $o ) {\n        work();\n      }\n    afterChain();\n");
         assertStable(out);
     }
 }
