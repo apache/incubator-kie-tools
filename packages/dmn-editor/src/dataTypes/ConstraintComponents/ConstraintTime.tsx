@@ -23,7 +23,8 @@ import { TimePicker } from "@patternfly/react-core/dist/js/components/TimePicker
 import "./Constraint.css";
 import "./ConstraintTime.css";
 import { ConstraintProps } from "./Constraint";
-import { Select, SelectList, SelectOption, MenuToggle } from "@patternfly/react-core";
+import { Select, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import { useDmnEditor } from "../../DmnEditorContext";
 import { useInViewSelect } from "../../responsiveness/useInViewSelect";
 import { Tooltip } from "@patternfly/react-core/dist/js/components/Tooltip";
