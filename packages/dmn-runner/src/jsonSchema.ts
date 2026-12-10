@@ -22,7 +22,7 @@ import { DmnAjvSchemaFormat } from "./ajv";
 import { ValidateFunction } from "ajv-draft-04";
 import { ExtendedServicesFormSchema, DmnInputFieldProperties } from "@kie-tools/extended-services-api/dist/formSchema";
 import { Holder } from "@kie-tools-core/react-hooks/dist/Holder";
-import { resolveRefs, pathFromPtr } from "json-refs";
+import $RefParser from "@apidevtools/json-schema-ref-parser";
 import cloneDeep from "lodash/cloneDeep";
 import getObjectValueByPath from "lodash/get";
 import setObjectValueByPath from "lodash/set";
@@ -100,10 +100,71 @@ export function removeChangedPropertiesAndAdditionalProperties<T extends Validat
   }
 }
 
+type LocalRef = {
+  path: string[];
+  target: string[];
+  ref: string;
+};
+
+const DANGLING_REF_KEYWORD = "x-dmn-dangling-ref";
+
+function parseLocalPointer(ptr: string): string[] {
+  const stripped = ptr.replace(/^#\/?/, "");
+  return stripped === ""
+    ? []
+    : stripped.split("/").map((segment) => decodeURIComponent(segment).replace(/~1/g, "/").replace(/~0/g, "~"));
+}
+
+function isPathPrefix(prefix: string[], path: string[]) {
+  return prefix.length <= path.length && prefix.every((segment, i) => segment === path[i]);
+}
+
+function collectLocalRefs(node: any, path: string[], refs: LocalRef[]) {
+  if (!node || typeof node !== "object") {
+    return;
+  }
+  if (typeof node.$ref === "string" && node.$ref.startsWith("#")) {
+    refs.push({ path, target: parseLocalPointer(node.$ref), ref: node.$ref });
+    return;
+  }
+  Object.entries(node).forEach(([key, value]) => collectLocalRefs(value, [...path, key], refs));
+}
+
+// A $ref that only enters a cycle from outside is not circular.
+function isCircularRef(ref: LocalRef, allRefs: LocalRef[]) {
+  const visited = new Set<LocalRef>();
+  const pending = [ref.target];
+  while (pending.length > 0) {
+    const target = pending.pop()!;
+    for (const candidate of allRefs) {
+      if (visited.has(candidate) || !isPathPrefix(target, candidate.path)) {
+        continue;
+      }
+      visited.add(candidate);
+      if (isPathPrefix(candidate.target, ref.path)) {
+        return true;
+      }
+      pending.push(candidate.target);
+    }
+  }
+  return false;
+}
+
+function restoreDanglingRefs(node: any) {
+  if (!node || typeof node !== "object") {
+    return;
+  }
+  if (typeof node[DANGLING_REF_KEYWORD] === "string") {
+    node.$ref = node[DANGLING_REF_KEYWORD];
+    delete node[DANGLING_REF_KEYWORD];
+    return;
+  }
+  Object.values(node).forEach(restoreDanglingRefs);
+}
+
 /**
- * Resolve references and handle circular references.
- * All circular $refs are changed to "recursionRef" instead of "$ref"
- * The JSON schema is resolved a second time to ensure all circular $ref were removed.
+ * Circular $refs are replaced before dereferencing, so the dereferenced JSON schema has no circular references.
+ * Unresolvable $refs are kept as they are.
  */
 export async function dereferenceAndCheckForRecursion(
   formSchema: ExtendedServicesFormSchema,
@@ -114,36 +175,29 @@ export async function dereferenceAndCheckForRecursion(
     const $ref = getObjectValueByPath(formSchemaCopy, "$ref");
     unsetObjectValueByPath(formSchemaCopy, "$ref");
 
-    const { refs, resolved } = await resolveRefs(formSchemaCopy as any);
+    const localRefs: LocalRef[] = [];
+    collectLocalRefs(formSchemaCopy, [], localRefs);
+
+    localRefs.forEach((localRef) => {
+      if (getObjectValueByPath(formSchemaCopy, localRef.target) === undefined) {
+        setObjectValueByPath(formSchemaCopy, localRef.path, { [DANGLING_REF_KEYWORD]: localRef.ref });
+      } else if (isCircularRef(localRef, localRefs)) {
+        setObjectValueByPath(formSchemaCopy, localRef.path, {
+          [`${RECURSION_KEYWORD}`]: true,
+          [`${RECURSION_REF_KEYWORD}`]: localRef.ref,
+          [`${X_DMN_TYPE_KEYWORD}`]: localRef.target[localRef.target.length - 1],
+        });
+      }
+    });
+
+    const dereferenced = await $RefParser.dereference(formSchemaCopy as any, { resolve: { external: false } });
     if (canceled?.get()) {
       return;
     }
 
-    let reResolve = false;
-    Object.entries(refs).forEach(([ptr, properties]) => {
-      if (properties?.circular) {
-        const path = pathFromPtr(ptr);
-        const recursiveRefPath = pathFromPtr(properties.def.$ref);
-        setObjectValueByPath(resolved, path.join("."), {
-          [`${RECURSION_KEYWORD}`]: true,
-          [`${RECURSION_REF_KEYWORD}`]: properties.def.$ref,
-          [`${X_DMN_TYPE_KEYWORD}`]: recursiveRefPath[recursiveRefPath.length - 1],
-        });
-        reResolve = true;
-      }
-    });
-
-    if (reResolve) {
-      const { resolved: reResolved } = await resolveRefs(resolved);
-      if (canceled?.get()) {
-        return;
-      }
-
-      if ($ref) {
-        setObjectValueByPath(reResolved, "$ref", $ref);
-      }
-      return reResolved;
-    }
+    // $RefParser shares the same object between all places that point to the same definition.
+    const resolved = JSON.parse(JSON.stringify(dereferenced));
+    restoreDanglingRefs(resolved);
 
     if ($ref) {
       setObjectValueByPath(resolved, "$ref", $ref);
@@ -412,7 +466,6 @@ export function copyRenamedInputValue(
  *
  * @param currentInputs - The input object to update
  * @param enumChangesByPath - Map of property paths to their enum changes (renames and valid values)
- * @param jsonSchema - The JSON schema (not used in simplified version, kept for compatibility)
  */
 export function copyRenamedEnumValues(
   currentInputs: Record<string, any>,
