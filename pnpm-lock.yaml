@@ -12,7 +12,7 @@ overrides:
   minimatch@^3>brace-expansion: 1.1.21
   minimatch@^5>brace-expansion: 2.1.7
   openapi-types: 7.2.3
-  qs: ^6.16.0
+  qs: ^6.16.2
   path-to-regexp@^0: 0.1.13
   react-dropzone: ^11.4.2
   superagent: 10.2.2
@@ -31,6 +31,8 @@ overrides:
   follow-redirects: 1.16.1
   proxy-addr: 2.0.8
   zod: ^4.6.7
+  ajv-formats-draft2019>uri-js: npm:fast-uri@^3.1.9
+  json-refs>uri-js: npm:fast-uri@^3.1.9
 
 packageExtensionsChecksum: sha256-oxPwESKKSHRelJQnCQTHzgtG1xkcQOHjfgjFdIfqMfg=
 
@@ -6422,8 +6424,8 @@ importers:
         specifier: ^3.0.1
         version: 3.0.1(ajv@8.20.0)
       axios:
-        specifier: ^1.16.0
-        version: 1.18.1(debug@4.4.3)
+        specifier: ^1.20.0
+        version: 1.22.0(debug@4.4.3)
       copyfiles:
         specifier: ^2.4.1
         version: 2.4.1
@@ -6574,8 +6576,8 @@ importers:
         specifier: 1.5.17
         version: 1.5.17(graphql@14.3.1)
       axios:
-        specifier: ^1.16.0
-        version: 1.18.1(debug@4.4.3)
+        specifier: ^1.20.0
+        version: 1.22.0(debug@4.4.3)
       graphql:
         specifier: 14.3.1
         version: 14.3.1
@@ -6833,8 +6835,8 @@ importers:
         specifier: 1.5.17
         version: 1.5.17(graphql@14.3.1)
       axios:
-        specifier: ^1.16.0
-        version: 1.18.1(debug@4.4.3)
+        specifier: ^1.20.0
+        version: 1.22.0(debug@4.4.3)
       lodash:
         specifier: ^4.18.1
         version: 4.18.1
@@ -7168,8 +7170,8 @@ importers:
         specifier: 2.6.10
         version: 2.6.10(graphql@14.3.1)
       axios:
-        specifier: ^1.16.0
-        version: 1.18.1(debug@4.4.3)
+        specifier: ^1.20.0
+        version: 1.22.0(debug@4.4.3)
       gql-query-builder:
         specifier: 3.1.3
         version: 3.1.3
@@ -7274,8 +7276,8 @@ importers:
         specifier: 2.6.10
         version: 2.6.10(graphql@14.3.1)
       axios:
-        specifier: ^1.16.0
-        version: 1.18.1(debug@4.4.3)
+        specifier: ^1.20.0
+        version: 1.22.0(debug@4.4.3)
       lodash:
         specifier: ^4.18.1
         version: 4.18.1
@@ -14741,6 +14743,9 @@ packages:
 
   axios@1.18.1:
     resolution: {integrity: sha512-3nTvFlvpn9Zu/RkHUqtc7/+al4UpRW5az71ap5zccp6e8RAYEzhMTecX8Dz1wWDYrPpUoB1HAQEGEAEvUr7S9g==}
+
+  axios@1.22.0:
+    resolution: {integrity: sha512-lVasoE0YvI6ep7jo1dAsukB7lV6VO7uqQZv03ylIc4g7Y2Vamnl0Fim+EBPgp24gUPgqbDXRAMvynAW4KK119g==}
 
   azure-devops-node-api@12.5.0:
     resolution: {integrity: sha512-R5eFskGvOm3U/GzeAuxRkUsAl0hrAwGgWn6zAd2KrZmrEhWZVqLew4OOupbQlXUuojUzpGtq62SmdhJ06N88og==}
@@ -31444,7 +31449,7 @@ snapshots:
       punycode: 2.3.1
       schemes: 1.4.0
       smtp-address-parser: 1.1.0
-      uri-js: 4.4.1
+      uri-js: fast-uri@3.1.9
 
   ajv-formats@2.1.1(ajv@8.20.0):
     optionalDependencies:
@@ -31956,12 +31961,21 @@ snapshots:
 
   aws4@1.13.2: {}
 
-  axios@1.18.1(debug@4.4.3):
+  axios@1.18.1:
     dependencies:
       follow-redirects: 1.16.1(debug@4.4.3)
       form-data: 4.0.6
       https-proxy-agent: 5.0.1
       proxy-from-env: 2.1.0
+    transitivePeerDependencies:
+      - debug
+      - supports-color
+
+  axios@1.22.0(debug@4.4.3):
+    dependencies:
+      follow-redirects: 1.16.1(debug@4.4.3)
+      form-data: 4.0.6
+      https-proxy-agent: 5.0.1
     transitivePeerDependencies:
       - debug
       - supports-color
@@ -42355,7 +42369,7 @@ snapshots:
 
   wait-on@7.2.0:
     dependencies:
-      axios: 1.18.1(debug@4.4.3)
+      axios: 1.18.1
       joi: 17.13.4
       lodash: 4.18.1
       minimist: 1.2.8
@@ -42366,7 +42380,7 @@ snapshots:
 
   wait-on@9.0.4(debug@4.4.3):
     dependencies:
-      axios: 1.18.1(debug@4.4.3)
+      axios: 1.22.0(debug@4.4.3)
       joi: 18.2.3
       lodash: 4.18.1
       minimist: 1.2.8
