@@ -28,7 +28,7 @@ module.exports = composeEnv([rootEnv], {
       description: "Git repository URL for Kie",
     },
     DROOLS_AND_KOGITO__droolsRepoGitRef: {
-      default: "39fbbd7a6c9dc691ca8ba971b04cd562e41e1091",
+      default: "d5dbe8a5de8f715a04466e1de3c3e025a437bba8",
       description: "Git ref for the Drools repository (SHA, branch, or tag)",
     },
     DROOLS_AND_KOGITO__skip: {
