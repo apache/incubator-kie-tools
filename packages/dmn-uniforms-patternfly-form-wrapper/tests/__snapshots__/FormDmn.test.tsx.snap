@@ -10,7 +10,7 @@ exports[`FormDmn tests should create a text field and a label 1`] = `
 
 exports[`FormDmn tests should have placeholder 1`] = `
 <span
-  class="pf-v5-c-select__toggle-text"
+  class="pf-v5-c-menu-toggle__text""
 >
   Select...
 </span>
