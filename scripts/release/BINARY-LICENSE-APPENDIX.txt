@@ -9,8 +9,8 @@ It follows the Apache License 2.0 text above. build-legal.js writes into each
 distribution only the sections (and license texts) that apply to what it contains;
 each component is distributed under its own license terms.
 
-The full text of each license named below (except Public Domain) is reproduced at the
-end of this file.
+The full text of each license named below (except Public Domain and CC-BY-4.0, which is
+incorporated by reference to its URL) is reproduced at the end of this file.
 
 
 #@section js
@@ -42,6 +42,16 @@ SIL Open Font License, Version 1.1 (OFL-1.1)
     Red Hat Display, Red Hat Text and Red Hat Mono fonts (shipped with PatternFly)
                                                             Copyright 2021 The Red Hat Project Authors
                                                             (https://github.com/RedHatOfficial/RedHatFont)
+    Font Awesome Free 5 webfont, fa-solid-900 (shipped with PatternFly)
+                                                            Copyright (c) Fonticons, Inc. (https://fontawesome.com)
+                                                            (Font Awesome Free: fonts OFL-1.1, icons CC-BY-4.0,
+                                                            code MIT; https://fontawesome.com/license/free)
+
+Creative Commons Attribution 4.0 International (CC-BY-4.0)
+    Codicons icon font, codicon.ttf (bundled with monaco-editor)
+                                                            Copyright (c) Microsoft Corporation
+                                                            (https://github.com/microsoft/vscode-codicons)
+    License: https://creativecommons.org/licenses/by/4.0/legalcode
 
 Other JavaScript dependencies bundled by webpack carry their own "*.js.LICENSE.txt" files
 next to the bundles; those files remain applicable.
@@ -1391,7 +1401,8 @@ As a special exception, the copyright holders of this library give you permissio
 ====================================================================================
 SIL Open Font License, Version 1.1 (OFL-1.1)
 (applies to the Red Hat Display, Red Hat Text and Red Hat Mono fonts;
-Copyright 2021 The Red Hat Project Authors (https://github.com/RedHatOfficial/RedHatFont))
+Copyright 2021 The Red Hat Project Authors (https://github.com/RedHatOfficial/RedHatFont),
+and to the Font Awesome Free webfont; Copyright (c) Fonticons, Inc. (https://fontawesome.com))
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
