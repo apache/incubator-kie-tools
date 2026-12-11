@@ -126,6 +126,7 @@ export const es: TranslatedDictionary<DmnEditorI18n> = {
     custom: "Personalizado",
     jumpToDefinition: "Ir a la definición",
     selectDataType: "Seleccione un tipo de dato...",
+    createDataType: (dataTypeName: string) => `Crear "${dataTypeName}"`,
     checkFeelHandbook: `Consulte el manual de FEEL ${"{feelHandBook}"} para ayudarse a crear sus expresiones.`,
     dmnTypeConstraintText: `Según la especificación DMN, el atributo ${"{typeConstraint}"} enumera los valores posibles${"{lineBreak}"}o rangos de valores del tipo base que se permiten en este ItemDefinition.`,
     typeConstraint: "Restricción de tipo",

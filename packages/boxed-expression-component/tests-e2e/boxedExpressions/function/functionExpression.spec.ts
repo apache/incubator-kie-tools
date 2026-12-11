@@ -61,27 +61,29 @@ test.describe("Create Boxed Function", () => {
     await expect(page.getByText("Document(string)")).toBeAttached();
     await expect(page.getByText("Model(string)")).toBeAttached();
 
-    await expect(page.getByRole("row", { name: "2 Model (string) Options menu" }).locator("div").nth(3)).toBeAttached();
-    await page.getByLabel("-- None selected --").click();
+    const toggle = (name: string) => page.getByRole("button", { name, exact: true });
+
+    await expect(toggle("Select a document first")).toBeDisabled();
+    await toggle("-- None selected --").click();
     await page.getByTestId("kie-tools--bee--pmml-document").click();
-    await expect(page.getByLabel("document")).toBeAttached();
-    await page.getByLabel("-- None selected --").click();
+    await expect(toggle("document")).toBeVisible();
+    await toggle("-- None selected --").click();
     await page.getByTestId("kie-tools--bee--pmml-model").click();
-    await expect(page.getByLabel("model")).toBeAttached();
+    await expect(toggle("model")).toBeVisible();
 
-    await page.getByLabel("document").click();
+    await toggle("document").click();
     await page.getByTestId("kie-tools--bee--pmml-mining pmml").click();
-    await expect(page.getByLabel("mining pmml")).toBeAttached();
-    await page.getByLabel("-- None selected --").click();
+    await expect(toggle("mining pmml")).toBeVisible();
+    await toggle("-- None selected --").click();
     await page.getByTestId("kie-tools--bee--pmml-MiningModelSum").click();
-    await expect(page.getByLabel("MiningModelSum")).toBeAttached();
+    await expect(toggle("MiningModelSum")).toBeVisible();
 
-    await page.getByLabel("mining pmml").click();
+    await toggle("mining pmml").click();
     await page.getByTestId("kie-tools--bee--pmml-regression pmml").click();
-    await expect(page.getByLabel("regression pmml")).toBeAttached();
-    await page.getByLabel("-- None selected --").click();
+    await expect(toggle("regression pmml")).toBeVisible();
+    await toggle("-- None selected --").click();
     await page.getByTestId("kie-tools--bee--pmml-RegressionLinear").click();
-    await expect(page.getByLabel("RegressionLinear")).toBeAttached();
+    await expect(toggle("RegressionLinear")).toBeVisible();
 
     await expect(page.getByRole("columnheader")).toHaveCount(3);
     await expect(page.getByRole("cell")).toHaveCount(6);

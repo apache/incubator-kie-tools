@@ -18,11 +18,18 @@
  */
 
 import * as React from "react";
-import { useEffect, useState } from "react";
-import { v4 as uuid } from "uuid";
+import { useMemo, useRef, useState } from "react";
 import { Button } from "@patternfly/react-core/dist/js/components/Button";
+import { Chip, ChipGroup } from "@patternfly/react-core/dist/js/components/Chip";
+import { MenuToggle, MenuToggleElement } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { Select, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
+import {
+  TextInputGroup,
+  TextInputGroupMain,
+  TextInputGroupUtilities,
+} from "@patternfly/react-core/dist/js/components/TextInputGroup";
+import { TimesIcon } from "@patternfly/react-icons/dist/js/icons/times-icon";
 import { Split, SplitItem } from "@patternfly/react-core/dist/js/layouts/Split";
-import { Select, SelectOption, SelectOptionObject, SelectVariant } from "@patternfly/react-core/deprecated";
 import { MiningSchemaOption } from "../MiningSchemaContainer/MiningSchemaContainer";
 
 interface MiningSchemaAddFieldsProps {
@@ -33,24 +40,29 @@ interface MiningSchemaAddFieldsProps {
 
 const MiningSchemaAddFields = ({ options, onAdd, isDisabled }: MiningSchemaAddFieldsProps) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [selectOptions, setSelectOptions] = useState<Array<{ value: string; disabled: boolean }>>([]);
+  const [inputValue, setInputValue] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
-  /* setting up a dynamic key for the Select component to fix PF issue with refreshing SelectOptions
-  upon changes. See https://issues.redhat.com/browse/FAI-682 for more details.
-   */
-  const [selectKey, setSelectKey] = useState(uuid());
+  const textInputRef = useRef<HTMLInputElement>();
 
-  const onToggle = (openStatus: boolean) => {
-    setIsOpen(openStatus);
-  };
+  const selectOptions = useMemo(
+    () => options.map((option) => ({ value: option.name, disabled: option.isSelected })),
+    [options]
+  );
 
-  const onSelect = (event: React.MouseEvent | React.ChangeEvent, selection: SelectOptionObject) => {
-    if (selected.includes(selection.toString())) {
-      const newSelections = selected.filter((item) => item !== selection);
-      setSelected(newSelections);
-    } else {
-      setSelected([...selected, selection.toString()]);
+  const filteredOptions = useMemo(() => {
+    const filter = inputValue.trim().toLowerCase();
+    return filter ? selectOptions.filter((option) => option.value.toLowerCase().includes(filter)) : selectOptions;
+  }, [selectOptions, inputValue]);
+
+  const onSelect = (
+    _event: React.MouseEvent<Element, MouseEvent> | undefined,
+    selection: string | number | undefined
+  ) => {
+    if (selection === undefined) {
+      return;
     }
+    const value = String(selection);
+    setSelected((prev) => (prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]));
   };
 
   const handleAdd = () => {
@@ -67,48 +79,96 @@ const MiningSchemaAddFields = ({ options, onAdd, isDisabled }: MiningSchemaAddFi
 
   const clearSelection = () => {
     setSelected([]);
+    setInputValue("");
     setIsOpen(false);
   };
 
-  useEffect(() => {
-    setSelectOptions(
-      options.map((option) => ({
-        value: option.name,
-        disabled: option.isSelected,
-      }))
-    );
-    setSelectKey(uuid());
-  }, [options]);
+  const toggle = (toggleRef: React.Ref<MenuToggleElement>) => (
+    <MenuToggle
+      ref={toggleRef}
+      variant="typeahead"
+      aria-label="Select fields toggle"
+      onClick={() => {
+        setIsOpen((prev) => !prev);
+        textInputRef.current?.focus();
+      }}
+      isExpanded={isOpen}
+      isDisabled={isDisabled}
+      isFullWidth={true}
+    >
+      <TextInputGroup isPlain={true} isDisabled={isDisabled}>
+        <TextInputGroupMain
+          value={inputValue}
+          onClick={() => setIsOpen(true)}
+          onChange={(_event, value) => {
+            setInputValue(value);
+            setIsOpen(true);
+          }}
+          id="select-mining-field-select-multi-typeahead-typeahead"
+          autoComplete="off"
+          innerRef={textInputRef}
+          placeholder="Select fields"
+          aria-label="Select fields"
+          role="combobox"
+          isExpanded={isOpen}
+          aria-controls="select-mining-field-listbox"
+        >
+          <ChipGroup aria-label="Current selections">
+            {selected.map((item) => (
+              <Chip
+                key={item}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onSelect(undefined, item);
+                }}
+              >
+                {item}
+              </Chip>
+            ))}
+          </ChipGroup>
+        </TextInputGroupMain>
+        <TextInputGroupUtilities {...(selected.length === 0 && !inputValue ? { style: { display: "none" } } : {})}>
+          <Button variant="plain" onClick={clearSelection} aria-label="Clear input value">
+            <TimesIcon aria-hidden={true} />
+          </Button>
+        </TextInputGroupUtilities>
+      </TextInputGroup>
+    </MenuToggle>
+  );
 
   return (
     <section data-ouia-component-id="mining-toolbar">
       <Split hasGutter={true}>
         <SplitItem isFilled={true}>
-          <Select
-            key={selectKey}
-            variant={SelectVariant.typeaheadMulti}
-            typeAheadAriaLabel="Select fields"
-            onToggle={(_event, openStatus: boolean) => onToggle(openStatus)}
-            toggleId="select-mining-field"
-            onSelect={onSelect}
-            onClear={clearSelection}
-            selections={selected}
-            isOpen={isOpen}
-            aria-labelledby={"Select fields to add"}
-            placeholderText="Select fields"
-            isDisabled={isDisabled}
-            ouiaId="select-mining-field"
-          >
-            {selectOptions.map((option, index) => (
-              <SelectOption
-                isDisabled={option.disabled}
-                key={index}
-                value={option.value}
-                data-ouia-component-id={option.value}
-                data-ouia-component-type="select-option"
-              />
-            ))}
-          </Select>
+          <div data-ouia-component-id="select-mining-field">
+            <Select
+              isOpen={isOpen}
+              selected={selected}
+              onSelect={onSelect}
+              onOpenChange={setIsOpen}
+              toggle={toggle}
+              popperProps={{ appendTo: "inline" }}
+              shouldFocusFirstItemOnOpen={false}
+            >
+              <SelectList id="select-mining-field-listbox">
+                {filteredOptions.length === 0 ? (
+                  <SelectOption isDisabled={true}>No results found</SelectOption>
+                ) : (
+                  filteredOptions.map((option) => (
+                    <SelectOption
+                      isDisabled={option.disabled}
+                      key={option.value}
+                      value={option.value}
+                      data-ouia-component-id={option.value}
+                      data-ouia-component-type="select-option"
+                    >
+                      {option.value}
+                    </SelectOption>
+                  ))
+                )}
+              </SelectList>
+            </Select>
+          </div>
         </SplitItem>
         <SplitItem>
           <Button variant="primary" onClick={handleAdd} isDisabled={isDisabled} ouiaId="add-mining-field">

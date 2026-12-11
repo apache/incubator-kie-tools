@@ -112,6 +112,7 @@ interface DmnEditorDictionary extends ReferenceDictionary<{
     custom: string;
     jumpToDefinition: string;
     selectDataType: string;
+    createDataType: (dataTypeName: string) => string;
     checkFeelHandbook: string;
     dmnTypeConstraintText: string;
     typeConstraint: string;

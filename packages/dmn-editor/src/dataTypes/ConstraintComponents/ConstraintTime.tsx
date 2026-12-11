@@ -23,7 +23,8 @@ import { TimePicker } from "@patternfly/react-core/dist/js/components/TimePicker
 import "./Constraint.css";
 import "./ConstraintTime.css";
 import { ConstraintProps } from "./Constraint";
-import { Select, SelectOption, SelectVariant } from "@patternfly/react-core/deprecated";
+import { Select, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import { useDmnEditor } from "../../DmnEditorContext";
 import { useInViewSelect } from "../../responsiveness/useInViewSelect";
 import { Tooltip } from "@patternfly/react-core/dist/js/components/Tooltip";
@@ -122,8 +123,11 @@ export function ConstraintTime({ value, onChange, isValid }: ConstraintProps) {
   );
 
   const onSelectTimezone = useCallback(
-    (_e: React.MouseEvent<Element> | React.ChangeEvent<Element>, value: string | number) => {
-      onInternalChange({ timezone: value.toString() });
+    (_event?: React.MouseEvent | React.ChangeEvent | undefined, value?: string | number) => {
+      if (value) {
+        onInternalChange({ timezone: value.toString() });
+      }
+      setSelectTimezoneOpen(false);
     },
     [onInternalChange]
   );
@@ -157,38 +161,49 @@ export function ConstraintTime({ value, onChange, isValid }: ConstraintProps) {
       {time === "" ? (
         <Tooltip content={i18n.dataTypes.tweakTheTimezone}>
           <Select
-            className={"kie-dmn-editor--constraint-time-timezone"}
-            variant={SelectVariant.single}
-            onToggle={() => {}}
-            selections={UTC_POSITEVE_TIMEZONES[0]}
             isOpen={false}
-            isDisabled={true}
-            isPlain={true}
+            selected={UTC_POSITEVE_TIMEZONES[0]}
+            toggle={(toggleRef) => (
+              <MenuToggle ref={toggleRef} isDisabled variant="plain">
+                {UTC_POSITEVE_TIMEZONES[0]}
+              </MenuToggle>
+            )}
           >
-            {[<SelectOption key={UTC_POSITEVE_TIMEZONES[0]} value={UTC_POSITEVE_TIMEZONES[0]} />]}
+            <SelectList>
+              <SelectOption value={UTC_POSITEVE_TIMEZONES[0]}>{UTC_POSITEVE_TIMEZONES[0]}</SelectOption>
+            </SelectList>
           </Select>
         </Tooltip>
       ) : (
         <Select
-          toggleRef={toggleRef}
-          className={`kie-dmn-editor--constraint-time-timezone ${
-            isValid ? "" : "kie-dmn-editor--constraint-time-timezone-invalid"
-          }`}
-          variant={SelectVariant.single}
-          placeholderText={i18n.dataTypes.selectTimezone}
-          aria-label="Select timezone"
-          onToggle={(_event, isExpanded) => setSelectTimezoneOpen(isExpanded)}
-          onSelect={onSelectTimezone}
-          selections={timezone}
           isOpen={isSelectTimezoneOpen}
-          isDisabled={false}
-          isPlain={true}
-          maxHeight={inViewTimezoneSelect.maxHeight}
-          direction={inViewTimezoneSelect.direction}
+          selected={timezone}
+          onSelect={onSelectTimezone}
+          onOpenChange={(isOpen) => setSelectTimezoneOpen(isOpen)}
+          maxMenuHeight={String(inViewTimezoneSelect.maxHeight)}
+          popperProps={{ direction: inViewTimezoneSelect.direction }}
+          toggle={(toggleRef) => (
+            <MenuToggle
+              ref={toggleRef}
+              variant="plain"
+              isExpanded={isSelectTimezoneOpen}
+              onClick={() => setSelectTimezoneOpen(!isSelectTimezoneOpen)}
+              aria-label="Select timezone"
+              className={`kie-dmn-editor--constraint-time-timezone ${
+                isValid ? "" : "kie-dmn-editor--constraint-time-timezone-invalid"
+              }`}
+            >
+              {timezone}
+            </MenuToggle>
+          )}
         >
-          {[...UTC_NEGATIVE_TIMEZONES, ...UTC_POSITEVE_TIMEZONES].map((timezone) => (
-            <SelectOption key={timezone} value={timezone} />
-          ))}
+          <SelectList>
+            {[...UTC_NEGATIVE_TIMEZONES, ...UTC_POSITEVE_TIMEZONES].map((tz) => (
+              <SelectOption key={tz} value={tz}>
+                {tz}
+              </SelectOption>
+            ))}
+          </SelectList>
         </Select>
       )}
     </div>

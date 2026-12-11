@@ -17,7 +17,8 @@
  * under the License.
  */
 
-import { Select, SelectDirection, SelectOption, SelectVariant } from "@patternfly/react-core/deprecated";
+import { MenuToggle, MenuToggleElement } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { Select, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
 import * as React from "react";
 import { useCallback, useMemo, useState } from "react";
 import { OperatingSystem } from "@kie-tools-core/operating-system";
@@ -25,7 +26,7 @@ import { OnlineI18n } from "../i18n";
 
 interface Props {
   i18n?: OnlineI18n;
-  direction: SelectDirection;
+  direction: "up" | "down";
   className?: string;
   selected: OperatingSystem;
   onSelect: React.Dispatch<OperatingSystem>;
@@ -40,13 +41,9 @@ const WINDOWS = "Windows";
 export function SelectOs(props: Props) {
   const [isSelectExpanded, setSelectIsExpanded] = useState(false);
 
-  const onSelectOsToggle = useCallback((_event: any, isExpanded: boolean) => {
-    setSelectIsExpanded(isExpanded);
-  }, []);
-
   const onSelectOperatingSystem = useCallback(
-    (_event: any, selection: OperatingSystem) => {
-      props.onSelect(selection);
+    (_event: React.MouseEvent<Element, MouseEvent> | undefined, selection: string | number | undefined) => {
+      props.onSelect(selection as OperatingSystem);
       setSelectIsExpanded(false);
     },
     [props]
@@ -65,22 +62,31 @@ export function SelectOs(props: Props) {
   return (
     <div className={props.className ?? ""} style={{ width: "140px" }}>
       <Select
-        variant={SelectVariant.single}
         aria-label="Select operating system"
-        onToggle={onSelectOsToggle}
-        onSelect={onSelectOperatingSystem}
-        selections={props.selected}
         isOpen={isSelectExpanded}
-        aria-labelledby={"select-os"}
-        isDisabled={false}
-        direction={props.direction}
-        menuAppendTo={"parent"}
+        selected={props.selected}
+        onSelect={onSelectOperatingSystem}
+        onOpenChange={setSelectIsExpanded}
+        popperProps={{ direction: props.direction, appendTo: "inline" }}
+        toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
+          <MenuToggle
+            ref={toggleRef}
+            aria-label="Select operating system"
+            onClick={() => setSelectIsExpanded((isExpanded) => !isExpanded)}
+            isExpanded={isSelectExpanded}
+            isFullWidth={true}
+          >
+            {availableOperatingSystems.get(props.selected) ?? props.selected}
+          </MenuToggle>
+        )}
       >
-        {Array.from(availableOperatingSystems.entries()).map(([key, label]) => (
-          <SelectOption isDisabled={false} key={key} value={key} isPlaceholder={false}>
-            {label}
-          </SelectOption>
-        ))}
+        <SelectList>
+          {Array.from(availableOperatingSystems.entries()).map(([key, label]) => (
+            <SelectOption key={key} value={key}>
+              {label}
+            </SelectOption>
+          ))}
+        </SelectList>
       </Select>
     </div>
   );

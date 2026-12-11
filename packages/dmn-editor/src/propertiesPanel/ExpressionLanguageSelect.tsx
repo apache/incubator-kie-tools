@@ -18,10 +18,17 @@
  */
 
 import * as React from "react";
-import { Select, SelectOption, SelectVariant } from "@patternfly/react-core/deprecated";
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo, useCallback } from "react";
+import { Select, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import {
+  TextInputGroup,
+  TextInputGroupMain,
+  TextInputGroupUtilities,
+} from "@patternfly/react-core/dist/js/components/TextInputGroup";
+import { Button } from "@patternfly/react-core/dist/js/components/Button";
+import { TimesIcon } from "@patternfly/react-icons/dist/js/icons/times-icon";
 import { useSettings } from "../settings/DmnEditorSettingsContext";
-import { EXPRESSION_LANGUAGES_LATEST } from "@kie-tools/dmn-marshaller";
 import { useDmnEditorI18n } from "../i18n";
 
 export function ExpressionLangaugeSelect({
@@ -31,41 +38,151 @@ export function ExpressionLangaugeSelect({
   selections,
 }: {
   OnClear: () => void;
-  onSelect?: (event: React.ChangeEvent<HTMLInputElement>, value: string) => void;
+  onSelect?: (event: any, value: string) => void;
   allLanguages: string[];
   selections: string;
 }) {
   const [isExpressionLanguageSelectOpen, setExpressionLanguageSelectOpen] = useState(false);
-  const [customLanguages, setCustomLanguages] = useState<string[]>(EXPRESSION_LANGUAGES_LATEST);
+  const [inputValue, setInputValue] = useState(selections ?? "");
+  const [filterValue, setFilterValue] = useState("");
 
   const settings = useSettings();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const { i18n } = useDmnEditorI18n();
 
+  const CREATE_NEW = "<create-new>";
+
+  // Keep inputValue in sync with selections from parent
+  React.useEffect(() => {
+    setInputValue(selections ?? "");
+    setFilterValue("");
+  }, [selections]);
+
+  const selectOptions = useMemo(() => {
+    if (!filterValue) {
+      return allLanguages;
+    }
+    const filtered = allLanguages.filter((lang) => lang.toLowerCase().includes(filterValue.toLowerCase()));
+    return filtered;
+  }, [allLanguages, filterValue]);
+
+  const showCreateOption = useMemo(() => {
+    const trimmed = filterValue.trim();
+    return trimmed.length > 0 && !allLanguages.some((lang) => lang.toLowerCase() === trimmed.toLowerCase());
+  }, [allLanguages, filterValue]);
+
+  const onSelectHandler = useCallback(
+    (
+      _event: React.MouseEvent<Element, MouseEvent> | React.ChangeEvent<Element> | undefined,
+      value: string | number | undefined
+    ) => {
+      setExpressionLanguageSelectOpen(false);
+      setFilterValue("");
+      if (value === CREATE_NEW) {
+        const trimmed = filterValue.trim();
+        if (trimmed) {
+          onSelect?.(_event as any, trimmed);
+          setInputValue(trimmed);
+        }
+      } else if (value) {
+        onSelect?.(_event as any, value as string);
+        setInputValue(value as string);
+      }
+    },
+    [filterValue, onSelect]
+  );
+
+  const onOpenChange = useCallback(
+    (isOpen: boolean) => {
+      setExpressionLanguageSelectOpen(isOpen);
+      if (!isOpen) {
+        setInputValue(selections ?? "");
+        setFilterValue("");
+      }
+    },
+    [selections]
+  );
+
+  const onClearButtonClick = useCallback(() => {
+    OnClear();
+    setInputValue("");
+    setFilterValue("");
+  }, [OnClear]);
+
   return (
     <Select
-      toggleRef={toggleRef}
-      variant={SelectVariant.typeahead}
-      aria-label={"Expression language"}
       isOpen={isExpressionLanguageSelectOpen}
-      onSelect={onSelect}
-      onClear={OnClear}
-      isCreatable
-      onCreateOption={(val) => {
-        if (val && !customLanguages.includes(val)) {
-          setCustomLanguages((prev) => [...prev, val]);
-        }
+      selected={selections}
+      onSelect={onSelectHandler}
+      onOpenChange={onOpenChange}
+      toggle={{
+        toggleRef,
+        toggleNode: (
+          <MenuToggle
+            ref={toggleRef}
+            variant="typeahead"
+            isFullWidth
+            isDisabled={settings.isReadOnly}
+            isExpanded={isExpressionLanguageSelectOpen}
+            onClick={() => {
+              const nextOpen = !isExpressionLanguageSelectOpen;
+              setExpressionLanguageSelectOpen(nextOpen);
+              if (!nextOpen) {
+                setInputValue(selections ?? "");
+                setFilterValue("");
+              }
+            }}
+          >
+            <TextInputGroup isPlain isDisabled={settings.isReadOnly}>
+              <TextInputGroupMain
+                value={inputValue}
+                placeholder={i18n.propertiesPanel.expressionLangPlaceholder}
+                onClick={() => {
+                  if (!isExpressionLanguageSelectOpen) {
+                    setExpressionLanguageSelectOpen(true);
+                  }
+                }}
+                onChange={(_e, v) => {
+                  setInputValue(v);
+                  setFilterValue(v);
+                  if (!isExpressionLanguageSelectOpen) {
+                    setExpressionLanguageSelectOpen(true);
+                  }
+                }}
+                autoComplete="off"
+                role="combobox"
+                isExpanded={isExpressionLanguageSelectOpen}
+                aria-label={"Expression language"}
+              />
+              {(inputValue || "").trim() !== "" && (
+                <TextInputGroupUtilities>
+                  <Button
+                    variant="plain"
+                    onClick={onClearButtonClick}
+                    aria-label="Clear input value"
+                    isDisabled={settings.isReadOnly}
+                  >
+                    <TimesIcon aria-hidden />
+                  </Button>
+                </TextInputGroupUtilities>
+              )}
+            </TextInputGroup>
+          </MenuToggle>
+        ),
       }}
-      onToggle={(event, isExpanded) => setExpressionLanguageSelectOpen(isExpanded)}
-      isDisabled={settings.isReadOnly}
-      selections={selections}
-      placeholderText={i18n.propertiesPanel.expressionLangPlaceholder}
     >
-      {allLanguages?.map((language: string) => (
-        <SelectOption key={language} value={language}>
-          {language}
-        </SelectOption>
-      ))}
+      <SelectList>
+        {selectOptions.map((language: string) => (
+          <SelectOption key={language} value={language}>
+            {language}
+          </SelectOption>
+        ))}
+        {showCreateOption && (
+          <SelectOption key="create-new" value={CREATE_NEW}>
+            {`Create "${filterValue.trim()}"`}
+          </SelectOption>
+        )}
+      </SelectList>
     </Select>
   );
 }

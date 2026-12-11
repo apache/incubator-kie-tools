@@ -18,7 +18,6 @@
  */
 
 import * as React from "react";
-import { SelectDirection } from "@patternfly/react-core/deprecated";
 import { UnitablesI18n } from "../i18n";
 import { JSONSchemaBridge } from "uniforms-bridge-json-schema";
 import { joinName } from "uniforms";
@@ -58,7 +57,7 @@ export class UnitablesJsonSchemaBridge extends JSONSchemaBridge {
     const field = super.getField(name);
     if ((field.type === "string" || field.type === "number") && field.enum) {
       field.placeholder = this.i18n.schema.selectPlaceholder;
-      field.direction = SelectDirection.up;
+      field.direction = "up";
       field.menuAppendTo = document.body;
     } else if (!field.type) {
       field.type = "string";
