@@ -395,6 +395,9 @@ export function DataMappingsList({
 
   const [hoveredIndex, setHoveredIndex] = useState<number | undefined>(undefined);
 
+  // DMN input names can contain white spaces, so Business Rule Tasks must be able to match them.
+  const allowWhiteSpacesInNames = flowElement.__$$element === "businessRuleTask";
+
   const hasMessageEventDefinition =
     "eventDefinition" in flowElement
       ? flowElement.eventDefinition?.some((ed) => ed.__$$element === "messageEventDefinition")
@@ -488,8 +491,8 @@ export function DataMappingsList({
                     >
                       <GridItem span={4}>
                         <TextInput
-                          pattern="^\S*$"
-                          title={i18n.dataMapping.noWhiteSpaces}
+                          pattern={allowWhiteSpacesInNames ? undefined : "^\\S*$"}
+                          title={allowWhiteSpacesInNames ? undefined : i18n.dataMapping.noWhiteSpaces}
                           aria-label={"name"}
                           autoFocus={true}
                           type="text"
