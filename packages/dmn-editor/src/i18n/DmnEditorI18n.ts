@@ -285,6 +285,12 @@ interface DmnEditorDictionary extends ReferenceDictionary<{
     expressionContentPlaceholder: string;
     font: string;
     resetFont: string;
+    labelHorizontalAlignment: string;
+    labelVerticalAlignment: string;
+    alignmentDefault: string;
+    alignmentStart: string;
+    alignmentCenter: string;
+    alignmentEnd: string;
     globalProperties: string;
     idAndNamespace: string;
     regenerateIdNamespace: string;

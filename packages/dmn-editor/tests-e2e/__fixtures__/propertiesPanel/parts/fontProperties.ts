@@ -19,6 +19,17 @@
 
 import { Locator } from "@playwright/test";
 
+export type LabelAlignment = "start" | "center" | "end";
+
+const LABEL_HORIZONTAL_ALIGNMENT_TEST_ID = "kie-tools--dmn-editor--properties-panel-node-label-horizontal-alignment";
+const LABEL_VERTICAL_ALIGNMENT_TEST_ID = "kie-tools--dmn-editor--properties-panel-node-label-vertical-alignment";
+
+const LABEL_ALIGNMENT_OPTION_NAMES: Record<LabelAlignment, string> = {
+  start: "Start",
+  center: "Center",
+  end: "End",
+};
+
 export class FontProperties {
   constructor(public panel: Locator) {}
 
@@ -30,6 +41,8 @@ export class FontProperties {
     striketrough?: boolean;
     color?: string;
     fontFamily?: string;
+    labelHorizontalAlignment?: LabelAlignment;
+    labelVerticalAlignment?: LabelAlignment;
   }) {
     if (!(await this.panel.getByLabel("Font size").locator("input").isVisible())) {
       await this.panel.getByTitle("Expand / collapse Font").click();
@@ -55,9 +68,29 @@ export class FontProperties {
     }
     if (args.fontFamily) {
       await this.panel.getByTestId("kie-tools--dmn-editor--properties-panel-node-font-style").click(); //open
-      await this.panel.getByText(args.fontFamily).click();
-      await this.panel.getByTestId("kie-tools--dmn-editor--properties-panel-node-font-style").click(); //close
+      await this.panel.getByRole("option", { name: args.fontFamily, exact: true }).click(); // selecting closes the menu
     }
+    if (args.labelHorizontalAlignment) {
+      await this.panel.getByTestId(LABEL_HORIZONTAL_ALIGNMENT_TEST_ID).click(); //open
+      await this.panel
+        .getByRole("option", { name: LABEL_ALIGNMENT_OPTION_NAMES[args.labelHorizontalAlignment] })
+        .click(); // selecting closes the menu
+    }
+    if (args.labelVerticalAlignment) {
+      await this.panel.getByTestId(LABEL_VERTICAL_ALIGNMENT_TEST_ID).click(); //open
+      await this.panel.getByRole("option", { name: LABEL_ALIGNMENT_OPTION_NAMES[args.labelVerticalAlignment] }).click(); // selecting closes the menu
+    }
+  }
+
+  public async getLabelAlignment() {
+    if (!(await this.panel.getByLabel("Font size").locator("input").isVisible())) {
+      await this.panel.getByTitle("Expand / collapse Font").click();
+    }
+
+    return {
+      horizontal: await this.panel.getByTestId(LABEL_HORIZONTAL_ALIGNMENT_TEST_ID).textContent(),
+      vertical: await this.panel.getByTestId(LABEL_VERTICAL_ALIGNMENT_TEST_ID).textContent(),
+    };
   }
 
   public async resetFont() {
