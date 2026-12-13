@@ -139,6 +139,7 @@ final class RhsFormatter {
 
   private void emitConsequenceBody(DRL10Parser.ConsequenceBodyContext ctx) {
     if (ctx == null || ctx.getChildCount() == 0) return;
+    int entryDepth = e.depth;
     caseBumps.clear();
     controlStack.clear();
     blockOwners.clear();
@@ -214,6 +215,15 @@ final class RhsFormatter {
     if (!stmtTokens.isEmpty()) {
       emitRhsStatementInBlock(stmtTokens);
     }
+
+    if (pendingClause != null) {
+      finalizeCompletedConsequence();
+      pendingClause = null;
+    }
+    caseBumps.clear();
+    controlStack.clear();
+    blockOwners.clear();
+    e.depth = entryDepth;
 
     e.lastEmittedTokenIndex = Math.max(e.lastEmittedTokenIndex, stopIdx);
   }
@@ -291,18 +301,23 @@ final class RhsFormatter {
     // ── Step 1: depth adjustments before emitting ────────────────────────────
 
     if (closesOnly) {
-      // Close the innermost block, restoring the header's depth. Remember the
-      // block's owner so a following else/catch/finally/while can align to it.
-      // Outer unbraced contexts are resolved lazily when the next statement
-      // arrives (see pendingClause handling above).
+      // Close the innermost block, restoring the header's depth. If the block
+      // was owned by a control header, defer unwinding enclosing contexts until
+      // we know whether a trailing else/catch/finally/while follows. Otherwise
+      // (e.g. modify, anonymous class, bare block) the statement is complete now
+      // and any enclosing unbraced headers can be finalized right after "}".
       e.depth -= caseBumps.isEmpty() ? 0 : caseBumps.pop();
       e.depth--;
+      discardControlContextsDeeperThan(caseBumps.size());
       ControlContext owner = blockOwners.isEmpty() ? NO_BLOCK_OWNER : blockOwners.pop();
       if (owner != NO_BLOCK_OWNER) {
         owner.consequenceDone = true;
         pendingClause = owner;
+        emitRhsStatement(toks);
+      } else {
+        emitRhsStatement(toks);
+        finalizeCompletedConsequence();
       }
-      emitRhsStatement(toks);
       return;
     }
 
@@ -311,6 +326,7 @@ final class RhsFormatter {
       // The clause part is handled below; do not raise a pendingClause here.
       e.depth -= caseBumps.isEmpty() ? 0 : caseBumps.pop();
       e.depth--;
+      discardControlContextsDeeperThan(caseBumps.size());
       if (!blockOwners.isEmpty()) {
         blockOwners.pop();
       }
@@ -400,6 +416,13 @@ final class RhsFormatter {
   }
 
   // ── Control context helpers ───────────────────────────────────────────────
+
+  /** Discard any unbraced control contexts that belonged to a now-closed inner block. */
+  private void discardControlContextsDeeperThan(int blockDepth) {
+    while (!controlStack.isEmpty() && controlStack.peek().blockDepth > blockDepth) {
+      controlStack.pop();
+    }
+  }
 
   /**
    * Pop completed {@link ControlContext} entries at {@code blockDepth} from the

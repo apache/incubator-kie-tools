@@ -333,4 +333,97 @@ class FormatterConsequenceIfElseTest {
                 "    if ( $o.isActive() )\n      synchronized ( $o ) {\n        work();\n      }\n    afterChain();\n");
         assertStable(out);
     }
+
+    // ── 17. Unbraced headers with non-control blocks (modify, bare block) ─────
+
+    @Test
+    void unbracedIfWithModifyBlockRestoresDepthForSiblingAndElse() {
+        String out = DRLFormatter.format(rule(
+                "    if( $o.isActive() )\n    modify( $o ) {\n    setProcessed( true );\n    }\n    afterChain();"));
+
+        assertThat(out).contains(
+                "    if ( $o.isActive() )\n      modify( $o ) {\n        setProcessed( true );\n      }\n    afterChain();\n");
+        assertStable(out);
+
+        String withElse = DRLFormatter.format(rule(
+                "    if( $o.isActive() )\n    modify( $o ) {\n    setProcessed( true );\n    }\n"
+                + "    else\n    hold( $o );\n    afterChain();"));
+
+        assertThat(withElse).contains(
+                "    if ( $o.isActive() )\n      modify( $o ) {\n        setProcessed( true );\n      }\n"
+                + "    else\n      hold( $o );\n    afterChain();\n");
+        assertStable(withElse);
+    }
+
+    @Test
+    void unbracedIfWithAnonymousClassBlockRestoresDepth() {
+        String out = DRLFormatter.format(rule(
+                "    if( $o.isActive() )\n    Runnable r = new Runnable() {\n"
+                + "    public void run() {\n    expedite( $o );\n    }\n    };\n    afterChain();"));
+
+        assertThat(out).contains(
+                "    if ( $o.isActive() )\n      Runnable r = new Runnable() {\n"
+                + "        public void run() {\n          expedite( $o );\n        }\n      };\n    afterChain();\n");
+        assertStable(out);
+    }
+
+    @Test
+    void unbracedIfWithInnerUnbracedIfInsideBracedLoopRestoresOuterDepth() {
+        String out = DRLFormatter.format(rule(
+                "    if( $o.isActive() )\n    for( Object item : $o.getItems() ) {\n"
+                + "    if( item != null )\n    process( item );\n    }\n    afterChain();"));
+
+        assertThat(out).contains(
+                "    if ( $o.isActive() )\n      for ( Object item : $o.getItems() ) {\n"
+                + "        if ( item != null )\n          process( item );\n      }\n    afterChain();\n");
+        assertStable(out);
+    }
+
+    // ── 18. Trailing braced body inside unbraced header does not leak ────────
+
+    @Test
+    void trailingBracedBodyInUnbracedIfDoesNotLeakDepthIntoNextRule() {
+        String input = "package p;\n\n"
+                + "rule R1\n  when\n    $o : Order()\n  then\n"
+                + "    if( $o.isActive() )\n    for( Object item : $o.getItems() ) {\n    process( item );\n    }\n"
+                + "end\n\n"
+                + "rule R2\n  when\n    $o : Order()\n  then\n    ship( $o );\nend\n";
+
+        String out = DRLFormatter.format(input);
+
+        assertThat(out).isEqualTo("package p;\n\n"
+                + "rule R1\n  when\n    $o: Order()\n  then\n"
+                + "    if ( $o.isActive() )\n"
+                + "      for ( Object item : $o.getItems() ) {\n"
+                + "        process( item );\n"
+                + "      }\n"
+                + "end\n\n"
+                + "rule R2\n  when\n    $o: Order()\n  then\n"
+                + "    ship( $o );\n"
+                + "end\n");
+        assertStable(out);
+    }
+
+    @Test
+    void trailingModifyBlockInUnbracedIfDoesNotLeakDepthIntoNextRule() {
+        String input = "package p;\n\n"
+                + "rule R1\n  when\n    $o : Order()\n  then\n"
+                + "    if( $o.isActive() )\n    modify( $o ) {\n    setProcessed( true );\n    }\n"
+                + "end\n\n"
+                + "rule R2\n  when\n    $o : Order()\n  then\n    ship( $o );\nend\n";
+
+        String out = DRLFormatter.format(input);
+
+        assertThat(out).isEqualTo("package p;\n\n"
+                + "rule R1\n  when\n    $o: Order()\n  then\n"
+                + "    if ( $o.isActive() )\n"
+                + "      modify( $o ) {\n"
+                + "        setProcessed( true );\n"
+                + "      }\n"
+                + "end\n\n"
+                + "rule R2\n  when\n    $o: Order()\n  then\n"
+                + "    ship( $o );\n"
+                + "end\n");
+        assertStable(out);
+    }
 }
