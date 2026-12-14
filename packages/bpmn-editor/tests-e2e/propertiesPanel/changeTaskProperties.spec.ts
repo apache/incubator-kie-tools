@@ -192,6 +192,21 @@ test.describe("Change Properties - Business Rule Task", () => {
     expect(dmnFieldValue("namespace")).toBe("https://example.com/dmn");
     expect(dmnFieldValue("model")).toBe("OrderDecision");
   });
+
+  test("should accept white spaces in data input names", async ({ taskPropertiesPanel, jsonModel }) => {
+    // DMN input names can contain white spaces, so Business Rule Tasks must not reject them.
+    await taskPropertiesPanel.openDataMappingModal();
+    await taskPropertiesPanel.addDataInputInModal({ name: "Monthly Income" });
+
+    const nameInput = taskPropertiesPanel.page.getByLabel("name", { exact: true }).last();
+    await expect(nameInput).toHaveValue("Monthly Income");
+    expect(await nameInput.evaluate((input: HTMLInputElement) => input.validity.patternMismatch)).toBe(false);
+
+    await taskPropertiesPanel.closeDataMappingModal();
+
+    const dataInputs = (await jsonModel.getBusinessRuleTasks())[0].ioSpecification?.dataInput ?? [];
+    expect(dataInputs.map((dataInput) => dataInput["@_name"])).toContain("Monthly Income");
+  });
 });
 
 test.describe("Change Properties - Task Multi-Instance", () => {
@@ -290,6 +305,15 @@ test.describe("Change Properties - Task Data I/O", () => {
 
     const dataMappingSection = page.getByLabel(/⇆Data mapping/i);
     await expect(dataMappingSection).toBeVisible();
+  });
+
+  test("should reject white spaces in data input names of a regular Task", async ({ taskPropertiesPanel }) => {
+    await taskPropertiesPanel.openDataMappingModal();
+    await taskPropertiesPanel.addDataInputInModal({ name: "Monthly Income" });
+
+    const nameInput = taskPropertiesPanel.page.getByLabel("name", { exact: true }).last();
+    await expect(nameInput).toHaveValue("Monthly Income");
+    expect(await nameInput.evaluate((input: HTMLInputElement) => input.validity.patternMismatch)).toBe(true);
   });
 
   test("should add multiple data inputs and outputs", async ({ taskPropertiesPanel, page, jsonModel }) => {
