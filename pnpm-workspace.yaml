@@ -51,7 +51,6 @@ overrides:
   "proxy-addr": "2.0.8"
   # CVE-2023-54404: Upgrade all transitive zod dependencies to latest patched 4.x release
   "zod": "^4.6.7"
-  # Replace uri-js with fast-uri. The parents declare uri-js ^4.x, so a version override cannot help.
+  # Replace uri-js with fast-uri. The parent declares uri-js ^4.x, so a version override cannot help.
   # Resolves to a patched fast-uri 3.x (>= 3.1.9) that ajv@8 also uses.
   "ajv-formats-draft2019>uri-js": "npm:fast-uri@^3.1.9"
-  "json-refs>uri-js": "npm:fast-uri@^3.1.9"
