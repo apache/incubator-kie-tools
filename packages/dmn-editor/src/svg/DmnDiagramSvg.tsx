@@ -57,7 +57,7 @@ import { Text } from "@visx/text";
 import { TypeOrReturnType } from "../store/ComputedStateCache";
 import { UniqueNameIndex } from "@kie-tools/dmn-marshaller/dist/schemas/dmn-1_6/Dmn16Spec";
 import { DataTypeIndex } from "../dataTypes/DataTypes";
-import { getNodeLabelSvgTextAlignmentProps } from "./nodeLabelSvgTextAlignment";
+import { getNodeLabelLineDy, getNodeLabelSvgTextAlignmentProps } from "./nodeLabelSvgTextAlignment";
 
 export function DmnDiagramSvg({
   nodes,
@@ -226,21 +226,25 @@ export function DmnDiagramSvg({
             />
           )}
           <>
-            {label.split("\n").map((labelLine, i) => (
-              <Text
-                key={i}
-                lineHeight={fontStyle.lineHeight}
-                style={{ ...fontStyle }}
-                dy={`calc(1.5em * ${i})`}
-                {...getNodeLabelSvgTextAlignmentProps(
-                  node,
-                  getNodeLabelPosition({ nodeType: node.type as NodeType, isAlternativeInputDataShape }),
-                  labelAlignment
-                )}
-              >
-                {labelLine}
-              </Text>
-            ))}
+            {(() => {
+              const labelLines = label.split("\n");
+              const alignmentProps = getNodeLabelSvgTextAlignmentProps(
+                node,
+                getNodeLabelPosition({ nodeType: node.type as NodeType, isAlternativeInputDataShape }),
+                labelAlignment
+              );
+              return labelLines.map((labelLine, i) => (
+                <Text
+                  key={i}
+                  lineHeight={fontStyle.lineHeight}
+                  style={{ ...fontStyle }}
+                  dy={getNodeLabelLineDy(alignmentProps.verticalAnchor, i, labelLines.length)}
+                  {...alignmentProps}
+                >
+                  {labelLine}
+                </Text>
+              ));
+            })()}
           </>
         </g>
       );

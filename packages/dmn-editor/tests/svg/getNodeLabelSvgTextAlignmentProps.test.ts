@@ -17,7 +17,10 @@
  * under the License.
  */
 
-import { getNodeLabelSvgTextAlignmentProps } from "@kie-tools/dmn-editor/dist/svg/nodeLabelSvgTextAlignment";
+import {
+  getNodeLabelLineDy,
+  getNodeLabelSvgTextAlignmentProps,
+} from "@kie-tools/dmn-editor/dist/svg/nodeLabelSvgTextAlignment";
 
 // Only `position`, `width` and `height` are read by the function under test.
 const node = { position: { x: 100, y: 200 }, width: 160, height: 80 } as any;
@@ -107,6 +110,30 @@ describe("getNodeLabelSvgTextAlignmentProps", () => {
         transform: "translate(260,284)",
         width: 160,
       });
+    });
+  });
+
+  describe("getNodeLabelLineDy (multi-line labels)", () => {
+    test.each([
+      ["start", 0, 3, "calc(1.5em * 0)"],
+      ["start", 2, 3, "calc(1.5em * 2)"],
+      ["middle", 0, 3, "calc(1.5em * -1)"],
+      ["middle", 1, 3, "calc(1.5em * 0)"],
+      ["middle", 2, 3, "calc(1.5em * 1)"],
+      ["middle", 0, 2, "calc(1.5em * -0.5)"],
+      ["middle", 1, 2, "calc(1.5em * 0.5)"],
+      ["end", 0, 3, "calc(1.5em * -2)"],
+      ["end", 1, 3, "calc(1.5em * -1)"],
+      ["end", 2, 3, "calc(1.5em * 0)"],
+      ["end", 0, 1, "calc(1.5em * 0)"],
+      ["middle", 0, 1, "calc(1.5em * 0)"],
+    ] as const)("%s, line %i of %i", (verticalAnchor, lineIndex, lineCount, expected) => {
+      expect(getNodeLabelLineDy(verticalAnchor, lineIndex, lineCount)).toBe(expected);
+    });
+
+    test("the last line of an end-aligned label stays at the anchor, so no line leaves the node", () => {
+      const lineCount = 5;
+      expect(getNodeLabelLineDy("end", lineCount - 1, lineCount)).toBe("calc(1.5em * 0)");
     });
   });
 });

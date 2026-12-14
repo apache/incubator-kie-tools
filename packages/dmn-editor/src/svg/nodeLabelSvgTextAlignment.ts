@@ -25,6 +25,18 @@ import { assertUnreachable, type LabelAlignment } from "../diagram/nodes/NodeSty
 const SVG_NODE_LABEL_TEXT_PADDING_ALL = 10;
 const SVG_NODE_LABEL_TEXT_ADDITIONAL_PADDING_TOP_LEFT = 8;
 
+// visx only anchors the first line of a multi-line label, so the remaining lines are offset by the line count.
+export function getNodeLabelLineDy(verticalAnchor: "start" | "middle" | "end", lineIndex: number, lineCount: number) {
+  switch (verticalAnchor) {
+    case "end":
+      return `calc(1.5em * ${lineIndex - (lineCount - 1)})`;
+    case "middle":
+      return `calc(1.5em * ${lineIndex - (lineCount - 1) / 2})`;
+    default:
+      return `calc(1.5em * ${lineIndex})`;
+  }
+}
+
 export function getNodeLabelSvgTextAlignmentProps(
   n: RF.Node<DmnDiagramNodeData>,
   labelPosition: NodeLabelPosition,
