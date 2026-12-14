@@ -24,6 +24,7 @@
     "lint": "run-script-if --bool \"$(build-env linters.run)\" --then \"kie-tools--eslint ./src\""
   },
   "dependencies": {
+    "@apidevtools/json-schema-ref-parser": "^15.3.6",
     "@kie-tools-core/react-hooks": "workspace:*",
     "@kie-tools/extended-services-api": "workspace:*",
     "@kie-tools/uniforms-patternfly": "workspace:*",
@@ -33,7 +34,6 @@
     "ajv-draft-04": "^1.0.0",
     "ajv-formats": "^3.0.1",
     "deep-object-diff": "^1.1.9",
-    "json-refs": "^3.0.15",
     "lodash": "^4.18.1",
     "moment": "^2.31.0",
     "uniforms": "^3.10.2",

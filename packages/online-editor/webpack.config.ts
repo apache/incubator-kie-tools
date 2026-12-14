@@ -148,6 +148,12 @@ export default async (webpackEnv: any, webpackArgv: any) => {
             // The smtp-address-parser package source maps are not published, so we ignore their warnings.
             module: /smtp-address-parser/,
           },
+          {
+            // json-schema-ref-parser loads its Node-only modules via dynamic imports that Webpack can't analyze. That code
+            // is only used for external $ref resolution, which we disable (`resolve.external: false`), so it's safe to ignore.
+            module: /json-schema-ref-parser/,
+            message: /Critical dependency: the request of a dependency is an expression/,
+          },
         ],
       }),
       devServer: {

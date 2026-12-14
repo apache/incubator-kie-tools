@@ -28,6 +28,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -50,6 +51,7 @@ import org.drools.completion.DRLFoldingRangeHelper;
 import org.drools.completion.DRLHoverHelper;
 import org.drools.completion.DRLInlayHintHelper;
 import org.drools.completion.DRLLintHelper;
+import org.drools.completion.DRLLintSuppression;
 import org.drools.completion.DRLTypeHierarchyHelper;
 import org.drools.completion.JavaSourceTypeIndex;
 import org.drools.formatter.DRLFormatter;
@@ -110,8 +112,12 @@ public class DroolsLspDocumentService implements TextDocumentService {
 
     private static final Logger logger = Logger.getLogger(DroolsLspDocumentService.class.getName());
 
+    private record CachedSuppression(String text, DRLLintSuppression.SuppressionIndex index) {
+    }
+
     private final Map<String, String> sourcesMap = new ConcurrentHashMap<>();
     private final Map<Path, String> openTextByPath = new ConcurrentHashMap<>();
+    private final Map<String, CachedSuppression> suppressionCache = new ConcurrentHashMap<>();
     private volatile ClassIndex classIndex = ClassIndex.empty();
     private volatile ClassMemberIndex classMemberIndex = ClassMemberIndex.empty();
     private volatile JavaSourceTypeIndex javaSourceIndex = JavaSourceTypeIndex.empty();
@@ -198,6 +204,7 @@ public class DroolsLspDocumentService implements TextDocumentService {
 
     private void putSource(String uri, String text) {
         sourcesMap.put(uri, text);
+        suppressionCache.computeIfPresent(uri, (k, cached) -> text.equals(cached.text()) ? cached : null);
         Path path = toPath(uri);
         if (path != null) {
             openTextByPath.put(path.toAbsolutePath().normalize(), text);
@@ -206,10 +213,16 @@ public class DroolsLspDocumentService implements TextDocumentService {
 
     private void removeSource(String uri) {
         sourcesMap.remove(uri);
+        suppressionCache.remove(uri);
         Path path = toPath(uri);
         if (path != null) {
             openTextByPath.remove(path.toAbsolutePath().normalize());
         }
+    }
+
+    DRLLintSuppression.SuppressionIndex getCachedSuppressionForTest(String uri) {
+        CachedSuppression cached = suppressionCache.get(uri);
+        return cached == null ? null : cached.index();
     }
 
     ClassIndex getClassIndexForTest() {
@@ -235,9 +248,12 @@ public class DroolsLspDocumentService implements TextDocumentService {
         // Parse once and share the tree between the syntax pass and the
         // unknown-type lint; the structural lint passes are parser-free.
         DRLDiagnosticHelper.Parsed parsed = DRLDiagnosticHelper.parse(text);
+        if (text != null && parsed.suppression != null) {
+            suppressionCache.put(uri, new CachedSuppression(text, parsed.suppression));
+        }
         List<Diagnostic> diagnostics = new ArrayList<>(parsed.diagnostics);
         try {
-            diagnostics.addAll(DRLLintHelper.lint(text));
+            diagnostics.addAll(DRLLintHelper.lint(text, parsed.suppression));
         } catch (Exception e) {
             logger.log(Level.WARNING, "Lint pass failed for " + uri, e);
         }
@@ -245,6 +261,9 @@ public class DroolsLspDocumentService implements TextDocumentService {
             diagnostics.addAll(unknownTypeDiagnostics(uri, text, parsed));
         } catch (Exception e) {
             logger.log(Level.WARNING, "Unknown-type lint failed for " + uri, e);
+        }
+        if (parsed.suppression != null) {
+            diagnostics.addAll(parsed.suppression.getDirectiveDiagnostics());
         }
         return diagnostics;
     }
@@ -268,7 +287,7 @@ public class DroolsLspDocumentService implements TextDocumentService {
         // reports every one of them as a typo until the build catches up.
         return DRLLintHelper.lintUnknownTypes(text, parsed.compilationUnit, documentPath,
                 openSiblings(documentPath), classIndex, classMemberIndex,
-                server.isDependencyClasspathResolved());
+                server.isDependencyClasspathResolved(), parsed.suppression);
     }
 
     @Override
@@ -678,7 +697,7 @@ public class DroolsLspDocumentService implements TextDocumentService {
                     new ArrayList<>(buildUnknownTypeActions(uri, inRange));
             actions.addAll(buildDeprecatedConstructActions(uri, inRange));
             if (mvelOn) {
-                actions.addAll(buildPropertyAccessActions(uri, text, requested));
+                actions.addAll(buildPropertyAccessActions(uri, text, requested, suppressionFor(uri, text)));
             }
             return actions;
         });
@@ -747,6 +766,19 @@ public class DroolsLspDocumentService implements TextDocumentService {
         return data.toString();
     }
 
+    private DRLLintSuppression.SuppressionIndex suppressionFor(String uri, String text) {
+        CachedSuppression cached = suppressionCache.get(uri);
+        if (cached != null && text.equals(cached.text())) {
+            return cached.index();
+        }
+        DRLLintSuppression.SuppressionIndex index =
+                text.toLowerCase(Locale.ROOT).contains("@drl-lsp-lint:")
+                        ? DRLDiagnosticHelper.parse(text).suppression
+                        : new DRLLintSuppression.SuppressionIndex();
+        suppressionCache.put(uri, new CachedSuppression(text, index));
+        return index;
+    }
+
     /**
      * Builds MVEL property-access quick-fixes for the requested range: one
      * per-call fix for every flagged getter that overlaps the cursor range,
@@ -755,9 +787,17 @@ public class DroolsLspDocumentService implements TextDocumentService {
      */
     static List<Either<Command, CodeAction>> buildPropertyAccessActions(
             String uri, String text, Range requested) {
+        return buildPropertyAccessActions(uri, text, requested, null);
+    }
+
+    static List<Either<Command, CodeAction>> buildPropertyAccessActions(
+            String uri, String text, Range requested,
+            DRLLintSuppression.SuppressionIndex suppression) {
         List<TextEdit> edits;
         try {
-            edits = DRLLintHelper.mvelPropertyAccessEdits(text);
+            edits = suppression != null
+                    ? DRLLintHelper.mvelPropertyAccessEdits(text, suppression)
+                    : DRLLintHelper.mvelPropertyAccessEdits(text);
         } catch (Exception e) {
             return Collections.emptyList();
         }
