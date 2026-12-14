@@ -277,7 +277,7 @@ export const StartEventNode = React.memo(
                 position={getNodeLabelPosition({ nodeType: type as BpmnNodeType })}
                 value={startEvent["@_name"]}
                 onChange={setName}
-                validate={() => true} // FIXME: Tiago
+                validate={NO_VALIDATION}
                 shouldCommitOnBlur={true}
                 // Keeps the text on top of the selected layer
                 fontCssProperties={{ zIndex: 2000 }}
@@ -446,7 +446,7 @@ export const IntermediateCatchEventNode = React.memo(
                 position={getNodeLabelPosition({ nodeType: type as BpmnNodeType })}
                 value={intermediateCatchEvent["@_name"]}
                 onChange={setName}
-                validate={() => true} // FIXME: Tiago
+                validate={NO_VALIDATION}
                 shouldCommitOnBlur={true}
                 // Keeps the text on top of the selected layer
                 fontCssProperties={{ zIndex: 2000 }}
@@ -591,7 +591,7 @@ export const IntermediateThrowEventNode = React.memo(
                 position={getNodeLabelPosition({ nodeType: type as BpmnNodeType })}
                 value={intermediateThrowEvent["@_name"]}
                 onChange={setName}
-                validate={() => true} // FIXME: Tiago
+                validate={NO_VALIDATION}
                 shouldCommitOnBlur={true}
                 // Keeps the text on top of the selected layer
                 fontCssProperties={{ zIndex: 2000 }}
@@ -728,7 +728,7 @@ export const EndEventNode = React.memo(
                 position={getNodeLabelPosition({ nodeType: type as BpmnNodeType })}
                 value={endEvent["@_name"]}
                 onChange={setName}
-                validate={() => true} // FIXME: Tiago
+                validate={NO_VALIDATION}
                 shouldCommitOnBlur={true}
                 // Keeps the text on top of the selected layer
                 fontCssProperties={{ zIndex: 2000 }}
@@ -882,7 +882,7 @@ export const TaskNode = React.memo(
               position={getNodeLabelPosition({ nodeType: type as BpmnNodeType })}
               value={task["@_name"]}
               onChange={setName}
-              validate={() => true} // FIXME: Tiago
+              validate={NO_VALIDATION}
               shouldCommitOnBlur={true}
               // Keeps the text on top of the selected layer
               fontCssProperties={{ ...fontCssProperties, zIndex: 2000 }}
@@ -1081,7 +1081,7 @@ export const SubProcessNode = React.memo(
               position={getNodeLabelPosition({ nodeType: type as BpmnNodeType })}
               value={subProcess["@_name"]}
               onChange={setName}
-              validate={() => true} // FIXME: Tiago
+              validate={NO_VALIDATION}
               shouldCommitOnBlur={true}
               // Keeps the text on top of the selected layer
               fontCssProperties={{ ...fontCssProperties, zIndex: 2000 }}
@@ -1253,7 +1253,7 @@ export const GatewayNode = React.memo(
                 position={getNodeLabelPosition({ nodeType: type as BpmnNodeType })}
                 value={gateway["@_name"]}
                 onChange={setName}
-                validate={() => true} // FIXME: Tiago
+                validate={NO_VALIDATION}
                 shouldCommitOnBlur={true}
                 // Keeps the text on top of the selected layer
                 fontCssProperties={{ zIndex: 2000 }}
@@ -1383,7 +1383,7 @@ export const DataObjectNode = React.memo(
                 position={getNodeLabelPosition({ nodeType: type as BpmnNodeType })}
                 value={dataObject["@_name"]}
                 onChange={setName}
-                validate={() => true} // FIXME: Tiago
+                validate={NO_VALIDATION}
                 shouldCommitOnBlur={true}
                 // Keeps the text on top of the selected layer
                 fontCssProperties={{ zIndex: 2000 }}
@@ -1569,7 +1569,7 @@ export const LaneNode = React.memo(
               position={getNodeLabelPosition({ nodeType: type as BpmnNodeType })}
               value={lane["@_name"]}
               onChange={setName}
-              validate={() => true} // FIXME: Tiago
+              validate={NO_VALIDATION}
               shouldCommitOnBlur={true}
               // Keeps the text on top of the selected layer
               fontCssProperties={{ zIndex: 2000 }}
@@ -1693,7 +1693,7 @@ export const TextAnnotationNode = React.memo(
             position={getNodeLabelPosition({ nodeType: type as BpmnNodeType })}
             value={content}
             onChange={setText}
-            validate={() => true} // FIXME: Tiago
+            validate={NO_VALIDATION}
             shouldCommitOnBlur={true}
             // Keeps the text on top of the selected layer
             fontCssProperties={{ ...fontCssProperties, zIndex: 2000 }}
@@ -1837,3 +1837,6 @@ export function useActivityMarkers(
 export function NodeLabelAtTheBottom({ children }: React.PropsWithChildren<{}>) {
   return <div className={"kie-bpmn-editor--floating-node-label"}>{children}</div>;
 }
+
+// BPMN 2.0 defines element names as unrestricted xsd:string values, so no label validation is needed.
+const NO_VALIDATION = () => true;

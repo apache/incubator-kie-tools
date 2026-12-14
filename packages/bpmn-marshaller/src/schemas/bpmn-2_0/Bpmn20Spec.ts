@@ -24,7 +24,9 @@ export type UniqueNameIndex = Map<string, string>;
 
 export const BPMN20_SPEC = {
   isValidName: (id: string, name: string | undefined, allUniqueNames: UniqueNameIndex): boolean => {
-    return true; // FIXME: Tiago: Implement (valid name)
+    // Unlike DMN (which requires unique S-FEEL identifiers), BPMN 2.0 defines element names as
+    // unrestricted xsd:string values, so empty, duplicate, and arbitrary characters are valid.
+    return true;
   },
 };
 
