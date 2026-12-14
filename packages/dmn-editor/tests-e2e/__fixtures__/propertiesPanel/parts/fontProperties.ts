@@ -19,12 +19,13 @@
 
 import { Locator } from "@playwright/test";
 
-export type LabelAlignment = "start" | "center" | "end";
+export type LabelAlignment = "default" | "start" | "center" | "end";
 
 const LABEL_HORIZONTAL_ALIGNMENT_TEST_ID = "kie-tools--dmn-editor--properties-panel-node-label-horizontal-alignment";
 const LABEL_VERTICAL_ALIGNMENT_TEST_ID = "kie-tools--dmn-editor--properties-panel-node-label-vertical-alignment";
 
 const LABEL_ALIGNMENT_OPTION_NAMES: Record<LabelAlignment, string> = {
+  default: "Default",
   start: "Start",
   center: "Center",
   end: "End",

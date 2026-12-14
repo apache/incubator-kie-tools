@@ -134,7 +134,7 @@ test.describe("Change Properties - Decision", () => {
     await expect(nodes.get({ name: DefaultNodeName.DECISION })).toHaveScreenshot("reset-decision-font.png");
   });
 
-  test("should change the Decision node label alignment", async ({ nodes, decisionPropertiesPanel }) => {
+  test("should change the Decision node label alignment", async ({ jsonModel, nodes, decisionPropertiesPanel }) => {
     await nodes.select({ name: DefaultNodeName.DECISION });
     await decisionPropertiesPanel.setFont({
       labelHorizontalAlignment: "start",
@@ -151,6 +151,14 @@ test.describe("Change Properties - Decision", () => {
     expect(alignment.horizontal).toContain("Start");
     expect(alignment.vertical).toContain("End");
 
+    // The persisted values are lowercase, which is what the DMN runtime relies on.
+    await expect
+      .poll(async () => {
+        const style = await jsonModel.drd.getDrgElementStyleOnDrd({ drgElementIndex: 0, drdIndex: 0 });
+        return [style?.["@_labelHorizontalAlignement"], style?.["@_labelVerticalAlignment"]];
+      })
+      .toEqual(["start", "end"]);
+
     await decisionPropertiesPanel.setFont({
       labelHorizontalAlignment: "end",
       labelVerticalAlignment: "center",
@@ -159,9 +167,43 @@ test.describe("Change Properties - Decision", () => {
     await expect(label).toHaveCSS("justify-content", /.*-end$/);
     await expect(label).toHaveCSS("text-align", "right");
     await expect(label).toHaveCSS("align-items", "center");
+
+    await expect
+      .poll(async () => {
+        const style = await jsonModel.drd.getDrgElementStyleOnDrd({ drgElementIndex: 0, drdIndex: 0 });
+        return [style?.["@_labelHorizontalAlignement"], style?.["@_labelVerticalAlignment"]];
+      })
+      .toEqual(["end", "center"]);
   });
 
-  test("should reset the Decision node label alignment", async ({ nodes, decisionPropertiesPanel }) => {
+  test("should go back to the default Decision node label alignment", async ({
+    jsonModel,
+    nodes,
+    decisionPropertiesPanel,
+  }) => {
+    await nodes.select({ name: DefaultNodeName.DECISION });
+    await decisionPropertiesPanel.setFont({
+      labelHorizontalAlignment: "start",
+      labelVerticalAlignment: "end",
+    });
+    await decisionPropertiesPanel.setFont({
+      labelHorizontalAlignment: "default",
+    });
+
+    const alignment = await decisionPropertiesPanel.getLabelAlignment();
+    expect(alignment.horizontal).toContain("Default");
+    expect(alignment.vertical).toContain("End");
+
+    // Only the axis set back to "Default" is removed from the persisted model.
+    await expect
+      .poll(async () => {
+        const style = await jsonModel.drd.getDrgElementStyleOnDrd({ drgElementIndex: 0, drdIndex: 0 });
+        return [style?.["@_labelHorizontalAlignement"], style?.["@_labelVerticalAlignment"]];
+      })
+      .toEqual([undefined, "end"]);
+  });
+
+  test("should reset the Decision node label alignment", async ({ jsonModel, nodes, decisionPropertiesPanel }) => {
     await nodes.select({ name: DefaultNodeName.DECISION });
     await decisionPropertiesPanel.setFont({
       labelHorizontalAlignment: "start",
@@ -179,6 +221,13 @@ test.describe("Change Properties - Decision", () => {
     const alignment = await decisionPropertiesPanel.getLabelAlignment();
     expect(alignment.horizontal).toContain("Default");
     expect(alignment.vertical).toContain("Default");
+
+    await expect
+      .poll(async () => {
+        const style = await jsonModel.drd.getDrgElementStyleOnDrd({ drgElementIndex: 0, drdIndex: 0 });
+        return [style?.["@_labelHorizontalAlignement"], style?.["@_labelVerticalAlignment"]];
+      })
+      .toEqual([undefined, undefined]);
   });
 
   test("should change the Decision node shape - fill color", async ({ nodes, decisionPropertiesPanel }) => {

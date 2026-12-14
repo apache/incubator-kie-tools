@@ -58,6 +58,7 @@ const WEBSAFE_FONTS_LIST = [
 ];
 
 const LABEL_ALIGNMENT_OPTIONS: DC__AlignmentKind[] = ["start", "center", "end"];
+const ALIGNMENT_DEFAULT = "default";
 
 const DEFAULT_FONT_COLOR = { "@_blue": 0, "@_green": 0, "@_red": 0 };
 const DEFAULT_FONT_FAMILY = WEBSAFE_FONTS_LIST[0];
@@ -146,7 +147,7 @@ export function FontOptions({ startExpanded, nodeIds }: { startExpanded: boolean
   );
 
   const onSelectLabelHorizontalAlignment = useCallback(
-    (value: DC__AlignmentKind) => {
+    (value: DC__AlignmentKind | undefined) => {
       setShapeStyles((shapes) => {
         shapes.forEach((shape) => {
           shape["di:Style"]!["@_labelHorizontalAlignement"] = value;
@@ -157,7 +158,7 @@ export function FontOptions({ startExpanded, nodeIds }: { startExpanded: boolean
   );
 
   const onSelectLabelVerticalAlignment = useCallback(
-    (value: DC__AlignmentKind) => {
+    (value: DC__AlignmentKind | undefined) => {
       setShapeStyles((shapes) => {
         shapes.forEach((shape) => {
           shape["di:Style"]!["@_labelVerticalAlignment"] = value;
@@ -482,7 +483,7 @@ function LabelAlignmentSelect({
   label: string;
   testId: string;
   value: DC__AlignmentKind | undefined;
-  onSelect: (value: DC__AlignmentKind) => void;
+  onSelect: (value: DC__AlignmentKind | undefined) => void;
 }) {
   const { i18n } = useDmnEditorI18n();
   const settings = useSettings();
@@ -500,7 +501,7 @@ function LabelAlignmentSelect({
   const onSelectOption = useCallback(
     (_e?: React.MouseEvent<Element, MouseEvent>, selection?: string | number) => {
       if (selection !== undefined) {
-        onSelect(selection as DC__AlignmentKind);
+        onSelect(selection === ALIGNMENT_DEFAULT ? undefined : (selection as DC__AlignmentKind));
       }
       setOpen(false);
     },
@@ -511,7 +512,7 @@ function LabelAlignmentSelect({
     <Select
       aria-label={label}
       isOpen={isOpen}
-      selected={value}
+      selected={value ?? ALIGNMENT_DEFAULT}
       onSelect={onSelectOption}
       onOpenChange={setOpen}
       toggle={(toggleRef) => (
@@ -528,6 +529,9 @@ function LabelAlignmentSelect({
       )}
     >
       <SelectList>
+        <SelectOption key={ALIGNMENT_DEFAULT} value={ALIGNMENT_DEFAULT}>
+          {i18n.propertiesPanel.alignmentDefault}
+        </SelectOption>
         {LABEL_ALIGNMENT_OPTIONS.map((option) => (
           <SelectOption key={option} value={option}>
             {optionLabels[option]}
