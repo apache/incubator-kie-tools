@@ -21,7 +21,7 @@ import { Page } from "@playwright/test";
 import { Diagram } from "../diagram";
 import { ShapeProperties } from "./parts/shapeProperties";
 import { PropertiesPanelBase } from "./propertiesPanelBase";
-import { FontProperties } from "./parts/fontProperties";
+import { FontProperties, LabelAlignment } from "./parts/fontProperties";
 import { DescriptionProperties } from "./parts/descriptionProperties";
 
 export class TextAnnotationProperties extends PropertiesPanelBase {
@@ -73,8 +73,14 @@ export class TextAnnotationProperties extends PropertiesPanelBase {
     striketrough?: boolean;
     color?: string;
     fontFamily?: string;
+    labelHorizontalAlignment?: LabelAlignment;
+    labelVerticalAlignment?: LabelAlignment;
   }) {
     await this.fontProperties.setFont({ ...args });
+  }
+
+  public async getLabelAlignment() {
+    return await this.fontProperties.getLabelAlignment();
   }
 
   public async resetFont() {

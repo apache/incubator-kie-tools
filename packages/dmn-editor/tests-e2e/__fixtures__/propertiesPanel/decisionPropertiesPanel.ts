@@ -21,7 +21,7 @@ import { Page } from "@playwright/test";
 import { ShapeProperties } from "./parts/shapeProperties";
 import { PropertiesPanelBase } from "./propertiesPanelBase";
 import { Diagram } from "../diagram";
-import { FontProperties } from "./parts/fontProperties";
+import { FontProperties, LabelAlignment } from "./parts/fontProperties";
 import { DocumentationProperties } from "./parts/documentationProperties";
 import { DescriptionProperties } from "./parts/descriptionProperties";
 import { DataTypeProperties } from "./parts/dataTypeProperties";
@@ -107,8 +107,14 @@ export class DecisionPropertiesPanel extends PropertiesPanelBase {
     striketrough?: boolean;
     color?: string;
     fontFamily?: string;
+    labelHorizontalAlignment?: LabelAlignment;
+    labelVerticalAlignment?: LabelAlignment;
   }) {
     await this.fontProperties.setFont({ ...args });
+  }
+
+  public async getLabelAlignment() {
+    return await this.fontProperties.getLabelAlignment();
   }
 
   public async resetFont() {

@@ -40,13 +40,11 @@ import {
   GroupNodeSvg,
   TextAnnotationNodeSvg,
   UnknownNodeSvg,
-  NodeLabelPosition,
   AlternativeInputDataNodeSvg,
 } from "../diagram/nodes/NodeSvgs";
 import { NODE_TYPES } from "../diagram/nodes/NodeTypes";
 import { useMemo } from "react";
 import {
-  assertUnreachable,
   getDmnFontStyle,
   getNodeLabelPosition,
   getNodeShapeFillColor,
@@ -59,6 +57,7 @@ import { Text } from "@visx/text";
 import { TypeOrReturnType } from "../store/ComputedStateCache";
 import { UniqueNameIndex } from "@kie-tools/dmn-marshaller/dist/schemas/dmn-1_6/Dmn16Spec";
 import { DataTypeIndex } from "../dataTypes/DataTypes";
+import { getNodeLabelLineDy, getNodeLabelSvgTextAlignmentProps } from "./nodeLabelSvgTextAlignment";
 
 export function DmnDiagramSvg({
   nodes,
@@ -83,7 +82,11 @@ export function DmnDiagramSvg({
     const nodesById = new Map<string, RF.Node<DmnDiagramNodeData>>();
 
     const nodesSvg = nodes.map((node) => {
-      const { fontCssProperties: fontStyle, shapeStyle } = getNodeStyle({
+      const {
+        fontCssProperties: fontStyle,
+        labelAlignment,
+        shapeStyle,
+      } = getNodeStyle({
         fillColor: getNodeShapeFillColor({
           dmnStyle: node.data.shape["di:Style"],
           nodeType: node.type as NodeType,
@@ -223,20 +226,25 @@ export function DmnDiagramSvg({
             />
           )}
           <>
-            {label.split("\n").map((labelLine, i) => (
-              <Text
-                key={i}
-                lineHeight={fontStyle.lineHeight}
-                style={{ ...fontStyle }}
-                dy={`calc(1.5em * ${i})`}
-                {...getNodeLabelSvgTextAlignmentProps(
-                  node,
-                  getNodeLabelPosition({ nodeType: node.type as NodeType, isAlternativeInputDataShape })
-                )}
-              >
-                {labelLine}
-              </Text>
-            ))}
+            {(() => {
+              const labelLines = label.split("\n");
+              const alignmentProps = getNodeLabelSvgTextAlignmentProps(
+                node,
+                getNodeLabelPosition({ nodeType: node.type as NodeType, isAlternativeInputDataShape }),
+                labelAlignment
+              );
+              return labelLines.map((labelLine, i) => (
+                <Text
+                  key={i}
+                  lineHeight={fontStyle.lineHeight}
+                  style={{ ...fontStyle }}
+                  dy={getNodeLabelLineDy(alignmentProps.verticalAnchor, i, labelLines.length)}
+                  {...alignmentProps}
+                >
+                  {labelLine}
+                </Text>
+              ));
+            })()}
           </>
         </g>
       );
@@ -290,69 +298,4 @@ export function DmnDiagramSvg({
       {nodesSvg}
     </>
   );
-}
-
-const SVG_NODE_LABEL_TEXT_PADDING_ALL = 10;
-const SVG_NODE_LABEL_TEXT_ADDITIONAL_PADDING_TOP_LEFT = 8;
-
-export function getNodeLabelSvgTextAlignmentProps(n: RF.Node<DmnDiagramNodeData>, labelPosition: NodeLabelPosition) {
-  switch (labelPosition) {
-    case "center-bottom":
-      const cbTx = n.position.x! + n.width! / 2;
-      const cbTy = n.position.y! + n.height! + 4;
-      const cbWidth = n.width!;
-      return {
-        verticalAnchor: "start",
-        textAnchor: "middle",
-        transform: `translate(${cbTx},${cbTy})`,
-        width: cbWidth,
-      } as const;
-
-    case "center-center":
-      const ccTx = n.position.x! + n.width! / 2;
-      const ccTy = n.position.y! + n.height! / 2;
-      const ccWidth = n.width! - 2 * SVG_NODE_LABEL_TEXT_PADDING_ALL;
-      return {
-        verticalAnchor: "middle",
-        textAnchor: "middle",
-        transform: `translate(${ccTx},${ccTy})`,
-        width: ccWidth,
-      } as const;
-
-    case "top-center":
-      const tcTx = n.position.x! + n.width! / 2;
-      const tcTy = n.position.y! + SVG_NODE_LABEL_TEXT_PADDING_ALL;
-      const tcWidth = n.width! - 2 * SVG_NODE_LABEL_TEXT_PADDING_ALL;
-      return {
-        verticalAnchor: "start",
-        textAnchor: "middle",
-        transform: `translate(${tcTx},${tcTy})`,
-        width: tcWidth,
-      } as const;
-
-    case "center-left":
-      const clTx = n.position.x! + SVG_NODE_LABEL_TEXT_PADDING_ALL;
-      const clTy = n.position.y! + n.height! / 2;
-      const clWidth = n.width! - 2 * SVG_NODE_LABEL_TEXT_PADDING_ALL;
-      return {
-        verticalAnchor: "middle",
-        textAnchor: "start",
-        transform: `translate(${clTx},${clTy})`,
-        width: clWidth,
-      } as const;
-
-    case "top-left":
-      const tlTx = n.position.x! + SVG_NODE_LABEL_TEXT_PADDING_ALL + SVG_NODE_LABEL_TEXT_ADDITIONAL_PADDING_TOP_LEFT;
-      const tlTy = n.position.y! + SVG_NODE_LABEL_TEXT_PADDING_ALL + SVG_NODE_LABEL_TEXT_ADDITIONAL_PADDING_TOP_LEFT;
-      const tlWidth =
-        n.width! - 2 * SVG_NODE_LABEL_TEXT_PADDING_ALL - 2 * SVG_NODE_LABEL_TEXT_ADDITIONAL_PADDING_TOP_LEFT;
-      return {
-        verticalAnchor: "start",
-        textAnchor: "start",
-        transform: `translate(${tlTx},${tlTy})`,
-        width: tlWidth,
-      } as const;
-    default:
-      assertUnreachable(labelPosition);
-  }
 }

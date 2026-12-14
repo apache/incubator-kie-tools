@@ -32,6 +32,7 @@ import { invalidInlineFeelNameStyle } from "../../feel/InlineFeelNameInput";
 import { generateUuid } from "@kie-tools/boxed-expression-component/dist/api";
 import { useFocusableElement } from "../../focus/useFocusableElement";
 import { NodeLabelPosition } from "./NodeSvgs";
+import { getLabelAlignmentCssProperties, LabelAlignment } from "./NodeStyle";
 import { State } from "../../store/Store";
 import "./EditableNodeLabel.css";
 import { useSettings } from "../../settings/DmnEditorSettingsContext";
@@ -54,6 +55,7 @@ export function EditableNodeLabel({
   skipValidation,
   onGetAllUniqueNames,
   fontCssProperties,
+  labelAlignment,
   setLabelHeight,
   enableAutoFocusing,
 }: {
@@ -71,6 +73,7 @@ export function EditableNodeLabel({
   skipValidation?: boolean;
   onGetAllUniqueNames: (s: State) => UniqueNameIndex;
   fontCssProperties?: React.CSSProperties;
+  labelAlignment?: LabelAlignment;
   setLabelHeight?: React.Dispatch<React.SetStateAction<number>>;
   enableAutoFocusing?: boolean;
 }) {
@@ -222,17 +225,24 @@ export function EditableNodeLabel({
     )
   );
 
+  const alignmentCssProperties = useMemo(
+    () => getLabelAlignmentCssProperties(position, labelAlignment),
+    [position, labelAlignment]
+  );
+
   return (
     <div
       className={`kie-dmn-editor--editable-node-name-input ${position} ${grow ? "grow" : ""} ${
         namedElementQName?.prefix ? "kie-dmn-editor--node-external" : ""
       }`}
+      style={alignmentCssProperties}
     >
       {(isEditing && (
         <input
           spellCheck={"false"} // Let's not confuse FEEL name validation with the browser's grammar check.
           style={{
             ...fontCssProperties,
+            textAlign: alignmentCssProperties.textAlign,
             ...(isValid ? {} : invalidInlineFeelNameStyle),
           }}
           onMouseDownCapture={(e) => e.stopPropagation()} // Make sure mouse events stay inside the node.
