@@ -522,7 +522,6 @@ function LabelAlignmentSelect({
           isExpanded={isOpen}
           isDisabled={settings.isReadOnly}
           onClick={() => setOpen((prev) => !prev)}
-          aria-label={label}
         >
           {label}: {value ? optionLabels[value] : i18n.propertiesPanel.alignmentDefault}
         </MenuToggle>
