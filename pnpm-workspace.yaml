@@ -44,6 +44,9 @@ overrides:
   # All other dependents (axios, superagent, @vscode/vsce, jsdom, @types/node-fetch) use ^4.x
   # which naturally resolves to 4.0.6, so only @cypress/request needs a targeted override.
   "@cypress/request>form-data": "4.0.6"
+  # CVE fix: upgrade axios to a patched release (resolved 1.18.1 before this override)
+  # Overriding until all direct dependents declare a patched axios range
+  "axios": "^1.21.1"
   # Fix security vulnerabilities in follow-redirects (transitive dependency of axios)
   "follow-redirects": "1.16.1"
   # CVE-2026-90711 (CVSS 9.1): IP spoofing via IPv4-mapped IPv6 trust subnet in proxy-addr.
