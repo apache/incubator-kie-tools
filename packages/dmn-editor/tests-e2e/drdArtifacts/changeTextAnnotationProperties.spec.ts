@@ -101,6 +101,40 @@ test.describe("Change Properties - Text Annotation", () => {
     );
   });
 
+  test("should change the Text Annotation node label alignment", async ({
+    jsonModel,
+    nodes,
+    textAnnotationPropertiesPanel,
+  }) => {
+    await nodes.select({ name: DefaultNodeName.TEXT_ANNOTATION });
+
+    // Text Annotation nodes have their label at the top-left by default.
+    const label = nodes
+      .get({ name: DefaultNodeName.TEXT_ANNOTATION })
+      .locator(".kie-dmn-editor--editable-node-name-input");
+
+    await textAnnotationPropertiesPanel.setFont({
+      labelHorizontalAlignment: "end",
+      labelVerticalAlignment: "center",
+    });
+
+    await expect(label).toHaveCSS("justify-content", /.*-end$/);
+    await expect(label).toHaveCSS("text-align", "right");
+    await expect(label).toHaveCSS("align-items", "center");
+
+    await nodes.select({ name: DefaultNodeName.TEXT_ANNOTATION });
+    const alignment = await textAnnotationPropertiesPanel.getLabelAlignment();
+    expect(alignment.horizontal).toContain("End");
+    expect(alignment.vertical).toContain("Center");
+
+    await expect
+      .poll(async () => {
+        const style = await jsonModel.drd.getDrgElementStyleOnDrd({ drgElementIndex: 0, drdIndex: 0 });
+        return [style?.["@_labelHorizontalAlignement"], style?.["@_labelVerticalAlignment"]];
+      })
+      .toEqual(["end", "center"]);
+  });
+
   test("should change the Text Annotation node shape - fill color", async ({
     nodes,
     textAnnotationPropertiesPanel,

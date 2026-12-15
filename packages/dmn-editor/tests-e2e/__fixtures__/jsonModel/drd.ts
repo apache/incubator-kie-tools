@@ -33,6 +33,11 @@ export class Drd {
     return (drd?.["dmndi:DMNDiagramElement"]?.[args.drgElementIndex] as DMN_LATEST__DMNShape)?.["dc:Bounds"];
   }
 
+  public async getDrgElementStyleOnDrd(args: { drgElementIndex: number; drdIndex: number }) {
+    const drd = await this.getDrd({ drdIndex: args.drdIndex });
+    return (drd?.["dmndi:DMNDiagramElement"]?.[args.drgElementIndex] as DMN_LATEST__DMNShape)?.["di:Style"];
+  }
+
   private async getDrd(args: { drdIndex: number }): Promise<DMN_LATEST__DMNDiagram | undefined> {
     const textContent = await this.page.getByTestId("storybook--dmn-editor-model").textContent();
 
