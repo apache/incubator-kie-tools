@@ -31,7 +31,7 @@ test.describe("Read Only mode - Diagram", () => {
   });
   test("should not be able to rename node", async ({ nodes }) => {
     await nodes.selectLabel({ name: "Loan Pre-Qualification" });
-    await expect(nodes.get({ name: "Loan Pre-Qualification" }).getByRole("textbox").nth(0)).toBeDisabled();
+    await expect(nodes.get({ name: "Loan Pre-Qualification" }).getByRole("combobox").nth(0)).toBeDisabled();
   });
   test("should not be able to change node type", async ({ nodes }) => {
     await nodes.hover({ name: "Loan Pre-Qualification" });

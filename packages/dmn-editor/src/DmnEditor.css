@@ -775,6 +775,7 @@ the cursor is inside it. By making it adimensional, that never happens.  */
 /* Invisible bridge between the panel and the node, so the node doesn't lose its hover state while the mouse moves to the panel. */
 .kie-dmn-editor--data-type-node-panel::after {
   content: "";
+  pointer-events: none;
   position: absolute;
   left: 0;
   right: 0;
