@@ -45,7 +45,7 @@ class FormatterConsequenceSwitchTest {
                 "    switch( $k ) {\n    case 1:\n    ship( $o );\n    break;\n    default:\n    hold( $o );\n    }"));
 
         assertThat(out).contains(
-                "    switch( $k ) {\n      case 1:\n        ship( $o );\n        break;\n      default:\n        hold( $o );\n    }\n");
+                "    switch ( $k ) {\n      case 1:\n        ship( $o );\n        break;\n      default:\n        hold( $o );\n    }\n");
         assertStable(out);
     }
 
@@ -56,7 +56,7 @@ class FormatterConsequenceSwitchTest {
                 + "    ship( $o );\n    break;\n    default:\n    hold( $o );\n    }"));
 
         assertThat(out).contains(
-                "    switch( $k ) {\n      case 1:\n        if( $o.isUrgent() ) {\n          expedite( $o );\n        }\n"
+                "    switch ( $k ) {\n      case 1:\n        if ( $o.isUrgent() ) {\n          expedite( $o );\n        }\n"
                 + "        ship( $o );\n        break;\n      default:\n        hold( $o );\n    }\n");
         assertStable(out);
     }
@@ -68,7 +68,7 @@ class FormatterConsequenceSwitchTest {
                 + "    ship( $o );\n    }\n    break;\n    }"));
 
         assertThat(out).contains(
-                "    switch( $k ) {\n      case 1:\n        if( $o.isUrgent() ) {\n          expedite( $o );\n        } else {\n"
+                "    switch ( $k ) {\n      case 1:\n        if ( $o.isUrgent() ) {\n          expedite( $o );\n        } else {\n"
                 + "          ship( $o );\n        }\n        break;\n    }\n");
         assertStable(out);
     }
@@ -80,7 +80,7 @@ class FormatterConsequenceSwitchTest {
                 + "    ship( $o );\n    break;\n    }"));
 
         assertThat(out).contains(
-                "    switch( $k ) {\n      case 1:\n        switch( $o.getPriority() ) {\n          case 2:\n            expedite( $o );\n"
+                "    switch ( $k ) {\n      case 1:\n        switch ( $o.getPriority() ) {\n          case 2:\n            expedite( $o );\n"
                 + "            break;\n        }\n        ship( $o );\n        break;\n    }\n");
         assertStable(out);
     }
