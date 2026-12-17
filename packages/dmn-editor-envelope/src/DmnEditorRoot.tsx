@@ -509,7 +509,7 @@ export class DmnEditorRoot extends React.Component<DmnEditorRootProps, DmnEditor
     return (
       <>
         {this.state.error && <DmnMarshallerFallbackError error={this.state.error} />}
-        {this.model && (
+        {!this.state.error && this.model && (
           <>
             <DmnEditor.DmnEditor
               ref={this.dmnEditorRef}
