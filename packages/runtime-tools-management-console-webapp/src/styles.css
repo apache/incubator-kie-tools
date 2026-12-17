@@ -30,7 +30,7 @@
 .kie-tools--masthead-hoverable-dark > .pf-v5-c-select__toggle {
   color: white;
   font-weight: bold;
-  background-color: var(--pf-v5-c-page__header--BackgroundColor);
+  background-color: var(--pf-v5-c-masthead--BackgroundColor);
   border-radius: 8px;
 }
 .kie-tools--masthead-hoverable-dark .pf-v5-c-select__toggle-arrow {
@@ -85,8 +85,8 @@
   background-attachment: unset;
 }
 
-.kogito-consoles-common--PageLayout .pf-v5-c-page__header-brand-link .pf-v5-c-brand {
-  --pf-v5-c-page__header-brand-link--c-brand--MaxHeight: 42px;
+.kogito-consoles-common--PageLayout .pf-v5-c-masthead__brand .pf-v5-c-brand {
+  max-height: 42px;
 }
 
 .kogito-management-console__impersonation-hint {

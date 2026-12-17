@@ -18,8 +18,13 @@
  */
 
 import React, { useState, useMemo, useCallback, ReactElement } from "react";
-import { Page, PageSection, PageSidebar, PageSidebarBody } from "@patternfly/react-core/dist/js/components/Page";
-import { PageHeader, PageHeaderTools } from "@patternfly/react-core/deprecated";
+import {
+  Page,
+  PageSection,
+  PageSidebar,
+  PageSidebarBody,
+  PageToggleButton,
+} from "@patternfly/react-core/dist/js/components/Page";
 import { useEnv } from "../env/hooks/EnvContext";
 import { useRoutes } from "../navigation/Hooks";
 import { useNavigate } from "react-router";
@@ -27,7 +32,14 @@ import { ManagementConsoleToolbar } from "./ManagementConsoleToolbar";
 import { AboutButton } from "../aboutModal/AboutButton";
 import { PageSectionHeader } from "@kie-tools/runtime-tools-components/dist/components/PageSectionHeader";
 import { BreadcrumbPathType } from "../runtime/RuntimePageLayoutContext";
-import { MastheadBrand } from "@patternfly/react-core/dist/js/components/Masthead";
+import {
+  Masthead,
+  MastheadBrand,
+  MastheadContent,
+  MastheadMain,
+  MastheadToggle,
+} from "@patternfly/react-core/dist/js/components/Masthead";
+import BarsIcon from "@patternfly/react-icons/dist/js/icons/bars-icon";
 
 type Props = {
   children: React.ReactNode;
@@ -61,33 +73,34 @@ export const ManagementConsolePageLayout: React.FC<Props> = ({
 
   const Header = useMemo(() => {
     return (
-      <PageHeader
-        logo={
-          <>
-            <MastheadBrand
-              component="a"
-              onClick={onClickBrand}
-              style={{ textDecoration: "none" }}
-              alt={env.RUNTIME_TOOLS_MANAGEMENT_CONSOLE_APP_NAME}
-            >
-              <img alt={"Logo"} src={routes.static.images.appLogoReverse.path({})} style={{ height: "38px" }} />
-            </MastheadBrand>
-            <AboutButton />
-          </>
-        }
-        headerTools={
-          !disabledHeader && (
-            <>
-              <PageHeaderTools>
-                <ManagementConsoleToolbar />
-              </PageHeaderTools>
-            </>
-          )
-        }
-        showNavToggle
-        isNavOpen={isNavOpen}
-        onNavToggle={onNavToggle}
-      />
+      <Masthead display={{ default: "inline" }}>
+        <MastheadToggle>
+          <PageToggleButton
+            isSidebarOpen={isNavOpen}
+            onSidebarToggle={onNavToggle}
+            aria-label="Global navigation"
+            id="nav-toggle"
+          >
+            <BarsIcon />
+          </PageToggleButton>
+        </MastheadToggle>
+        <MastheadMain>
+          <MastheadBrand
+            component="a"
+            onClick={onClickBrand}
+            style={{ textDecoration: "none" }}
+            alt={env.RUNTIME_TOOLS_MANAGEMENT_CONSOLE_APP_NAME}
+          >
+            <img alt={"Logo"} src={routes.static.images.appLogoReverse.path({})} style={{ height: "38px" }} />
+          </MastheadBrand>
+          <AboutButton />
+        </MastheadMain>
+        {!disabledHeader && (
+          <MastheadContent>
+            <ManagementConsoleToolbar />
+          </MastheadContent>
+        )}
+      </Masthead>
     );
   }, [
     routes.static.images.appLogoReverse,

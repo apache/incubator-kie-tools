@@ -17,8 +17,15 @@
  * under the License.
  */
 
-import { Page, PageSidebar, PageSidebarBody } from "@patternfly/react-core/dist/js/components/Page";
-import { PageHeader, PageHeaderTools } from "@patternfly/react-core/deprecated";
+import { Page, PageSidebar, PageSidebarBody, PageToggleButton } from "@patternfly/react-core/dist/js/components/Page";
+import {
+  Masthead,
+  MastheadBrand,
+  MastheadContent,
+  MastheadMain,
+  MastheadToggle,
+} from "@patternfly/react-core/dist/js/components/Masthead";
+import BarsIcon from "@patternfly/react-icons/dist/js/icons/bars-icon";
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { componentOuiaProps, ouiaAttribute, OUIAProps } from "../../ouiaTools";
 import "../styles.css";
@@ -67,25 +74,33 @@ const PageLayout: React.FC<IOwnProps & OUIAProps> = ({
     }
 
     return (
-      <PageHeader
-        logo={<Brand src={BrandSrc} alt={BrandAltText ?? ""} onClick={BrandClick} />}
-        headerTools={
-          <PageHeaderTools>
-            <BrandContext.Provider
-              value={{
-                imageSrc: BrandSrc,
-                altText: BrandAltText ?? "",
-              }}
-            >
-              <PageToolbar />
-            </BrandContext.Provider>
-          </PageHeaderTools>
-        }
-        showNavToggle
-        isNavOpen={isNavOpen}
-        onNavToggle={onNavToggle}
-        {...ouiaAttribute("data-ouia-header", "true")}
-      />
+      <Masthead display={{ default: "inline" }} {...ouiaAttribute("data-ouia-header", "true")}>
+        <MastheadToggle>
+          <PageToggleButton
+            isSidebarOpen={isNavOpen}
+            onSidebarToggle={onNavToggle}
+            aria-label="Global navigation"
+            id="nav-toggle"
+          >
+            <BarsIcon />
+          </PageToggleButton>
+        </MastheadToggle>
+        <MastheadMain>
+          <MastheadBrand>
+            <Brand src={BrandSrc} alt={BrandAltText ?? ""} onClick={BrandClick} />
+          </MastheadBrand>
+        </MastheadMain>
+        <MastheadContent>
+          <BrandContext.Provider
+            value={{
+              imageSrc: BrandSrc,
+              altText: BrandAltText ?? "",
+            }}
+          >
+            <PageToolbar />
+          </BrandContext.Provider>
+        </MastheadContent>
+      </Masthead>
     );
   }, [BrandAltText, BrandClick, BrandSrc, isNavOpen, onNavToggle, withHeader]);
 
