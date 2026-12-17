@@ -18,28 +18,26 @@
  */
 
 import React from "react";
-import { DropdownToggle, DropdownToggleProps } from "@patternfly/react-core/deprecated";
 import { useResponsiveDropdownContext } from "./ResponsiveDropdownContext";
 import { Button, ButtonVariant } from "@patternfly/react-core/dist/js/components/Button";
+import { MenuToggle, MenuToggleElement, MenuToggleProps } from "@patternfly/react-core/dist/js/components/MenuToggle";
 
-export function ResponsiveDropdownToggle(props: DropdownToggleProps) {
+export const ResponsiveDropdownToggle = React.forwardRef<MenuToggleElement, MenuToggleProps>((props, ref) => {
   const { isModal } = useResponsiveDropdownContext();
   return (
     <>
       {isModal ? (
         <Button
-          variant={props.isPlain ? ButtonVariant.plain : ButtonVariant.primary}
-          onClick={(e) => {
-            props.onToggle?.(e, props.isOpen ?? false);
-            props.onClick?.(e);
-          }}
+          variant={props.variant === "plain" ? ButtonVariant.plain : ButtonVariant.primary}
+          onClick={props.onClick}
           className={props.className}
         >
           {props.icon ?? props.children}
         </Button>
       ) : (
-        <DropdownToggle {...props} style={{ ...(props.style ?? {}), display: "flex", flexWrap: "nowrap" }} />
+        <MenuToggle {...props} ref={ref} />
       )}
     </>
   );
-}
+});
+ResponsiveDropdownToggle.displayName = "ResponsiveDropdownToggle";

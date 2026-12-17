@@ -18,7 +18,8 @@
  */
 
 import React, { useCallback, useMemo, useRef, useState } from "react";
-import { Dropdown, DropdownItem, DropdownPosition, DropdownToggle } from "@patternfly/react-core/deprecated";
+import { Dropdown, DropdownItem, DropdownList } from "@patternfly/react-core/dist/js/components/Dropdown";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import {
   Toolbar,
   ToolbarContent,
@@ -336,19 +337,20 @@ export function EditorToolbarWithWorkspace(
                     <ResponsiveDropdown
                       title={"Add file"}
                       onClose={() => setNewFileDropdownMenuOpen(false)}
-                      position={"right"}
+                      onOpenChange={setNewFileDropdownMenuOpen}
+                      popperProps={{ position: "right" }}
                       isOpen={isNewFileDropdownMenuOpen}
-                      toggle={
+                      toggle={(toggleRef) => (
                         <ResponsiveDropdownToggle
-                          onToggle={() => setNewFileDropdownMenuOpen((prev) => !prev)}
-                          // isPrimary={true}
-                          toggleVariant="primary"
-                          toggleIndicator={CaretDownIcon}
+                          ref={toggleRef}
+                          onClick={() => setNewFileDropdownMenuOpen((prev) => !prev)}
+                          isExpanded={isNewFileDropdownMenuOpen}
+                          variant="primary"
                         >
                           <PlusIcon />
                           &nbsp;&nbsp;New file
                         </ResponsiveDropdownToggle>
-                      }
+                      )}
                     >
                       <NewFileDropdownMenu
                         workspaceDescriptor={props.workspace.descriptor}
@@ -382,25 +384,35 @@ export function EditorToolbarWithWorkspace(
                   <ToolbarItem visibility={hideWhenSmall}>
                     <Dropdown
                       onSelect={() => setShareDropdownOpen(false)}
+                      onOpenChange={setShareDropdownOpen}
                       isOpen={isShareDropdownOpen}
-                      dropdownItems={shareDropdownItems}
-                      position={DropdownPosition.right}
-                      toggle={
-                        <DropdownToggle
+                      popperProps={{ position: "right" }}
+                      toggle={(toggleRef) => (
+                        <MenuToggle
+                          ref={toggleRef}
                           id={"share-dropdown"}
                           data-testid={"share-dropdown"}
-                          onToggle={(_event, isOpen) => setShareDropdownOpen(isOpen)}
+                          onClick={() => setShareDropdownOpen(!isShareDropdownOpen)}
+                          isExpanded={isShareDropdownOpen}
                         >
                           {i18n.editorToolbar.share}
-                        </DropdownToggle>
-                      }
-                    />
+                        </MenuToggle>
+                      )}
+                    >
+                      {shareDropdownItems}
+                    </Dropdown>
                   </ToolbarItem>
                   <ToolbarItem visibility={hideWhenSmall} style={{ marginRight: 0 }}>
                     <KebabDropdown
                       id={"kebab-lg"}
                       state={[isLargeKebabOpen, setLargeKebabOpen]}
-                      items={[deleteFileDropdownItem, <Divider key={"divider-0"} />, createSavePointDropdownItem]}
+                      items={[
+                        <DropdownList key={"file-actions"}>
+                          {deleteFileDropdownItem}
+                          <Divider component="li" />
+                          {createSavePointDropdownItem}
+                        </DropdownList>,
+                      ]}
                     />
                   </ToolbarItem>
                   <ToolbarItem visibility={showWhenSmall} style={{ marginRight: 0 }}>
@@ -408,9 +420,11 @@ export function EditorToolbarWithWorkspace(
                       id={"kebab-sm"}
                       state={[isSmallKebabOpen, setSmallKebabOpen]}
                       items={[
-                        deleteFileDropdownItem,
-                        <Divider key={"divider-0"} />,
-                        createSavePointDropdownItem,
+                        <DropdownList key={"file-actions"}>
+                          {deleteFileDropdownItem}
+                          <Divider component="li" />
+                          {createSavePointDropdownItem}
+                        </DropdownList>,
                         <Divider key={"divider-1"} />,
                         ...shareDropdownItems,
                         ...(props.workspaceFile.extension !== "dmn"

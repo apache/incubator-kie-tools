@@ -17,7 +17,7 @@
  * under the License.
  */
 
-import { Dropdown, DropdownPosition, DropdownToggle } from "@patternfly/react-core/deprecated";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import * as React from "react";
 import { useCallback, useMemo } from "react";
 import { Tooltip } from "@patternfly/react-core/dist/js/components/Tooltip";
@@ -101,20 +101,14 @@ export function ExtendedServicesIcon() {
   );
 
   return (
-    <Dropdown
-      toggle={
-        <DropdownToggle
-          id="extended-services-button"
-          toggleIndicator={null}
-          onToggle={toggleExtendedServices}
-          className="kie-tools--masthead-hoverable-dark"
-          data-testid="extended-services-button"
-        >
-          {dropdownToggleIcon}
-        </DropdownToggle>
-      }
-      isPlain={true}
-      position={DropdownPosition.right}
-    />
+    <MenuToggle
+      id="extended-services-button"
+      variant="plain"
+      onClick={toggleExtendedServices}
+      className="kie-tools--masthead-hoverable-dark"
+      data-testid="extended-services-button"
+    >
+      {dropdownToggleIcon}
+    </MenuToggle>
   );
 }

@@ -21,7 +21,8 @@ import * as React from "react";
 import { useCallback, useMemo, useState } from "react";
 import { I18nHtml } from "@kie-tools-core/i18n/dist/react-components";
 import { Brand } from "@patternfly/react-core/dist/js/components/Brand";
-import { Dropdown, DropdownItem, DropdownPosition, DropdownToggle } from "@patternfly/react-core/deprecated";
+import { Dropdown, DropdownItem, DropdownList } from "@patternfly/react-core/dist/js/components/Dropdown";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import {
   PageHeader,
   PageHeaderTools,
@@ -172,20 +173,24 @@ export function DmnFormToolbar(props: Props) {
               {app.data!.forms.length > 1 && (
                 <Dropdown
                   onSelect={() => setModelDropdownOpen(false)}
+                  onOpenChange={setModelDropdownOpen}
                   isPlain={true}
-                  toggle={
-                    <DropdownToggle
+                  toggle={(toggleRef) => (
+                    <MenuToggle
+                      ref={toggleRef}
                       id="dmn-dev-deployment-form-toolbar-model-dropdown-button"
-                      onToggle={(_event, isOpen) => setModelDropdownOpen(isOpen)}
+                      isExpanded={modelDropdownOpen}
+                      onClick={() => setModelDropdownOpen((prev) => !prev)}
                       data-testid="dmn-dev-deployment-form-toolbar-model-dropdown-button"
                     >
                       {props.modelName && truncateText(props.modelName)}
-                    </DropdownToggle>
-                  }
+                    </MenuToggle>
+                  )}
                   isOpen={modelDropdownOpen}
-                  position={DropdownPosition.right}
-                  dropdownItems={modelDropdownItems}
-                />
+                  popperProps={{ position: "right" }}
+                >
+                  <DropdownList>{modelDropdownItems}</DropdownList>
+                </Dropdown>
               )}
             </PageHeaderToolsItem>
           </PageHeaderToolsGroup>
@@ -214,23 +219,27 @@ export function DmnFormToolbar(props: Props) {
             >
               <Dropdown
                 onSelect={() => setLgKebabOpen(false)}
-                toggle={
-                  <DropdownToggle
+                onOpenChange={setLgKebabOpen}
+                toggle={(toggleRef) => (
+                  <MenuToggle
+                    ref={toggleRef}
                     data-testid={"view-kebab"}
                     className={"kogito--dmn-form__toolbar-icon-button"}
                     id={"view-id-lg"}
-                    toggleIndicator={null}
-                    onToggle={(_event, isOpen) => setLgKebabOpen(isOpen)}
+                    variant="plain"
+                    isExpanded={isLgKebabOpen}
+                    onClick={() => setLgKebabOpen((prev) => !prev)}
                     ouiaId="toolbar-button"
                   >
                     <EllipsisVIcon />
-                  </DropdownToggle>
-                }
+                  </MenuToggle>
+                )}
                 isOpen={isLgKebabOpen}
                 isPlain={true}
-                dropdownItems={dropdownItems("lg")}
-                position={DropdownPosition.right}
-              />
+                popperProps={{ position: "right" }}
+              >
+                <DropdownList>{dropdownItems("lg")}</DropdownList>
+              </Dropdown>
             </PageHeaderToolsItem>
             <PageHeaderToolsItem
               visibility={{
@@ -244,23 +253,27 @@ export function DmnFormToolbar(props: Props) {
             >
               <Dropdown
                 onSelect={() => setSmKebabOpen(false)}
-                toggle={
-                  <DropdownToggle
+                onOpenChange={setSmKebabOpen}
+                toggle={(toggleRef) => (
+                  <MenuToggle
+                    ref={toggleRef}
                     data-testid={"kebab-sm"}
                     className={"kogito--dmn-form__toolbar-icon-button"}
                     id={"kebab-id-sm"}
-                    toggleIndicator={null}
-                    onToggle={(_event, isOpen) => setSmKebabOpen(isOpen)}
+                    variant="plain"
+                    isExpanded={isSmKebabOpen}
+                    onClick={() => setSmKebabOpen((prev) => !prev)}
                     ouiaId="small-toolbar-button"
                   >
                     <EllipsisVIcon />
-                  </DropdownToggle>
-                }
+                  </MenuToggle>
+                )}
                 isOpen={isSmKebabOpen}
                 isPlain={true}
-                dropdownItems={[...dropdownItems("sm")]}
-                position={DropdownPosition.right}
-              />
+                popperProps={{ position: "right" }}
+              >
+                <DropdownList>{dropdownItems("sm")}</DropdownList>
+              </Dropdown>
             </PageHeaderToolsItem>
           </PageHeaderToolsGroup>
         </PageHeaderTools>

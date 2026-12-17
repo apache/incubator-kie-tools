@@ -18,7 +18,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo } from "react";
-import { DropdownGroup, DropdownItem } from "@patternfly/react-core/deprecated";
+import { DropdownGroup, DropdownItem, DropdownList } from "@patternfly/react-core/dist/js/components/Dropdown";
 import DownloadIcon from "@patternfly/react-icons/dist/js/icons/download-icon";
 import FolderIcon from "@patternfly/react-icons/dist/js/icons/folder-icon";
 import ImageIcon from "@patternfly/react-icons/dist/js/icons/image-icon";
@@ -81,35 +81,37 @@ export const DownloadDropdownGroup = (props: Props) => {
 
   return (
     <DropdownGroup key={"download-group"} label="Download">
-      <DropdownItem
-        onClick={onDownload}
-        key={"download-file-item"}
-        description={`${props.workspaceFile.name} will be downloaded`}
-        icon={<DownloadIcon />}
-        ouiaId="download-file-dropdown-button"
-      >
-        Current file
-      </DropdownItem>
-      {shouldIncludeDownloadSvgDropdownItem && (
+      <DropdownList>
         <DropdownItem
-          key={`dropdown-download-svg`}
-          data-testid="dropdown-download-svg"
-          component="button"
-          onClick={downloadSvg}
-          description={`Image of ${props.workspaceFile.name} will be downloaded in SVG format`}
-          icon={<ImageIcon />}
+          onClick={onDownload}
+          key={"download-file-item"}
+          description={`${props.workspaceFile.name} will be downloaded`}
+          icon={<DownloadIcon />}
+          ouiaId="download-file-dropdown-button"
         >
-          {"Current file's SVG"}
+          Current file
         </DropdownItem>
-      )}
-      <DropdownItem
-        onClick={downloadWorkspaceZip}
-        key={"download-zip-item"}
-        description={`A zip file including all files will be downloaded`}
-        icon={<FolderIcon />}
-      >
-        All files
-      </DropdownItem>
+        {shouldIncludeDownloadSvgDropdownItem && (
+          <DropdownItem
+            key={`dropdown-download-svg`}
+            data-testid="dropdown-download-svg"
+            component="button"
+            onClick={downloadSvg}
+            description={`Image of ${props.workspaceFile.name} will be downloaded in SVG format`}
+            icon={<ImageIcon />}
+          >
+            {"Current file's SVG"}
+          </DropdownItem>
+        )}
+        <DropdownItem
+          onClick={downloadWorkspaceZip}
+          key={"download-zip-item"}
+          description={`A zip file including all files will be downloaded`}
+          icon={<FolderIcon />}
+        >
+          All files
+        </DropdownItem>
+      </DropdownList>
     </DropdownGroup>
   );
 };

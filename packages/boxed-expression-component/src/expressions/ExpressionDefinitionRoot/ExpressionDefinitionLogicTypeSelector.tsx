@@ -17,7 +17,8 @@
  * under the License.
  */
 
-import { Dropdown, DropdownToggle } from "@patternfly/react-core/dist/esm/deprecated/components/Dropdown";
+import { Dropdown } from "@patternfly/react-core/dist/js/components/Dropdown";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import { Divider } from "@patternfly/react-core/dist/js/components/Divider";
 import { Menu } from "@patternfly/react-core/dist/js/components/Menu/Menu";
 import { MenuGroup } from "@patternfly/react-core/dist/js/components/Menu/MenuGroup";
@@ -53,7 +54,6 @@ import {
 } from "../../clipboard/clipboard";
 import { findAllIdsDeep, mutateExpressionRandomizingIds } from "../../ids/ids";
 import "./ExpressionDefinitionLogicTypeSelector.css";
-import { NavigationKeysUtils } from "../../keysUtils/keyUtils";
 import { ConditionalExpression } from "../ConditionalExpression/ConditionalExpression";
 import { IteratorExpressionComponent } from "../IteratorExpression/IteratorExpressionComponent";
 import { FilterExpressionComponent } from "../FilterExpression/FilterExpressionComponent";
@@ -535,32 +535,29 @@ export function ExpressionDefinitionLogicTypeSelector({
                   <Dropdown
                     isPlain={true}
                     isOpen={isDropdownOpen}
-                    onKeyDown={(e) => {
-                      if (NavigationKeysUtils.isEsc(e.key)) {
-                        setDropdownOpen(false);
-                      }
-                    }}
-                    style={{ width: "100%" }}
-                    toggle={
-                      <DropdownToggle
+                    onOpenChange={setDropdownOpen}
+                    toggle={(toggleRef) => (
+                      <MenuToggle
+                        ref={toggleRef}
+                        variant="plainText"
+                        isFullWidth={true}
+                        isExpanded={isDropdownOpen}
                         data-testid={"kie-tools--bee--expression-header-dropdown"}
                         icon={
                           <Icon style={{ marginRight: "14px", marginLeft: "8px" }}>
                             <>{logicTypeIcon(expression.__$$element)}</>
                           </Icon>
                         }
-                        onToggle={(_event, val) => setDropdownOpen(val)}
+                        onClick={() => setDropdownOpen((prev) => !prev)}
                         tabIndex={-1}
                         style={{ padding: 0, fontSize: "0.8em" }}
                       >
                         {getLogicTypeLabel(expression?.__$$element)}
                         {expression.__$$element === "functionDefinition" && ` (${expression["@_kind"]})`}
-                      </DropdownToggle>
-                    }
+                      </MenuToggle>
+                    )}
                   >
-                    <Menu>
-                      <>{headerMenuItems}</>
-                    </Menu>
+                    {headerMenuItems}
                   </Dropdown>
                 </div>
               )}

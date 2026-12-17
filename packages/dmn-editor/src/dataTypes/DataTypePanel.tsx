@@ -29,7 +29,9 @@ import * as React from "react";
 import { useCallback, useMemo, useState } from "react";
 import { useDmnEditorStore, useDmnEditorStoreApi } from "../store/StoreContext";
 import { TypeRefSelector } from "./TypeRefSelector";
-import { Dropdown, DropdownItem, DropdownSeparator, KebabToggle } from "@patternfly/react-core/deprecated";
+import { Dropdown, DropdownItem, DropdownList } from "@patternfly/react-core/dist/js/components/Dropdown";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import EllipsisVIcon from "@patternfly/react-icons/dist/js/icons/ellipsis-v-icon";
 import { DataType, DataTypeIndex, EditItemDefinition, AddItemComponent } from "./DataTypes";
 import { DataTypeName } from "./DataTypeName";
 import { ItemComponentsTable } from "./ItemComponentsTable";
@@ -270,22 +272,32 @@ export function DataTypePanel({
             <span>|</span>
             <Button variant={ButtonVariant.link}>View usages</Button> */}
           <Dropdown
-            toggle={
-              <KebabToggle id={"toggle-kebab-top-level"} onToggle={(_event, val) => setTopLevelDropdownOpen(val)} />
-            }
+            toggle={(toggleRef) => (
+              <MenuToggle
+                ref={toggleRef}
+                id={"toggle-kebab-top-level"}
+                variant="plain"
+                aria-label="Actions"
+                isExpanded={topLevelDropdownOpen}
+                onClick={() => setTopLevelDropdownOpen((prev) => !prev)}
+              >
+                <EllipsisVIcon />
+              </MenuToggle>
+            )}
             onSelect={() => setTopLevelDropdownOpen(false)}
+            onOpenChange={setTopLevelDropdownOpen}
             isOpen={topLevelDropdownOpen}
-            menuAppendTo={document.body}
+            popperProps={{ appendTo: document.body, position: "right" }}
             isPlain={true}
-            position={"right"}
-            dropdownItems={[
+          >
+            <DropdownList>
               <DropdownItem key={"id"} isDisabled={true} icon={<></>}>
                 <div>
                   <b>{i18n.dataTypes.id} </b>
                   {dataType.itemDefinition["@_id"]}
                 </div>
-              </DropdownItem>,
-              <DropdownSeparator key={"separator-1"} style={{ marginBottom: "8px" }} />,
+              </DropdownItem>
+              <Divider component="li" key={"separator-1"} style={{ marginBottom: "8px" }} />
               <DropdownItem
                 key={"copy"}
                 icon={<CopyIcon />}
@@ -295,11 +307,11 @@ export function DataTypePanel({
                 }}
               >
                 {i18n.dataTypes.copy}
-              </DropdownItem>,
+              </DropdownItem>
               <React.Fragment key={"remove-fragment"}>
                 {!isReadOnly && (
                   <>
-                    <DropdownSeparator key="separator-2" />
+                    <Divider component="li" key="separator-2" />
                     <DropdownItem
                       style={{ minWidth: "240px" }}
                       icon={<TrashIcon />}
@@ -321,9 +333,9 @@ export function DataTypePanel({
                     </DropdownItem>
                   </>
                 )}
-              </React.Fragment>,
-            ]}
-          />
+              </React.Fragment>
+            </DropdownList>
+          </Dropdown>
         </FlexItem>
       </Flex>
       {/* This padding was necessary because PF4 has a @media query that doesn't run inside iframes, for some reason. */}

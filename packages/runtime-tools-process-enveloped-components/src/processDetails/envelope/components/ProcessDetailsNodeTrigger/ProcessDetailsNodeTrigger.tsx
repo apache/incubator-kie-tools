@@ -17,14 +17,14 @@
  * under the License.
  */
 import { Card, CardBody, CardHeader } from "@patternfly/react-core/dist/js/components/Card";
-import { Dropdown, DropdownToggle, DropdownItem } from "@patternfly/react-core/deprecated";
+import { Dropdown, DropdownList, DropdownItem } from "@patternfly/react-core/dist/js/components/Dropdown";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import { TextContent, Text, TextVariants } from "@patternfly/react-core/dist/js/components/Text";
 import { Title } from "@patternfly/react-core/dist/js/components/Title";
 import { Button } from "@patternfly/react-core/dist/js/components/Button";
 import { Flex, FlexItem } from "@patternfly/react-core/dist/js/layouts/Flex";
 import { Split, SplitItem } from "@patternfly/react-core/dist/js/layouts/Split";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { CaretDownIcon } from "@patternfly/react-icons/dist/js/icons/caret-down-icon";
 import ProcessDetailsErrorModal from "../ProcessDetailsErrorModal/ProcessDetailsErrorModal";
 import "../styles.css";
 import { TriggerableNode } from "@kie-tools/runtime-tools-shared-gateway-api/dist/types";
@@ -72,9 +72,12 @@ const ProcessDetailsNodeTrigger: React.FC<ProcessDetailsNodeTriggerProps> = ({ p
     setIsModalOpen(!isModalOpen);
   };
 
-  const onSelect = (event: React.SyntheticEvent<HTMLDivElement>): void => {
+  const onSelect = (
+    _event: React.MouseEvent<Element, MouseEvent> | undefined,
+    value: string | number | undefined
+  ): void => {
     setIsOpen(!isOpen);
-    getSelectedNode(event.currentTarget.id);
+    getSelectedNode(String(value));
   };
 
   const onToggle = (isDropDownOpen: boolean): void => {
@@ -94,7 +97,7 @@ const ProcessDetailsNodeTrigger: React.FC<ProcessDetailsNodeTriggerProps> = ({ p
         return node.type !== null && !BANNED_NODE_TYPES.includes(node.type);
       })
       .map((node) => (
-        <DropdownItem key={node.id} id={node.id}>
+        <DropdownItem key={node.id} id={node.id} value={node.id}>
           {node.name}
         </DropdownItem>
       ));
@@ -145,21 +148,24 @@ const ProcessDetailsNodeTrigger: React.FC<ProcessDetailsNodeTriggerProps> = ({ p
           <CardBody>
             <div>
               <Dropdown
-                direction="up"
+                popperProps={{ direction: "up" }}
                 onSelect={onSelect}
-                toggle={
-                  <DropdownToggle
+                onOpenChange={onToggle}
+                toggle={(toggleRef) => (
+                  <MenuToggle
+                    ref={toggleRef}
                     id="toggle-id"
                     data-testid="toggle-id"
-                    onToggle={(_event, isDropDownOpen: boolean) => onToggle(isDropDownOpen)}
-                    toggleIndicator={CaretDownIcon}
+                    isExpanded={isOpen}
+                    onClick={() => onToggle(!isOpen)}
                   >
                     {selectedNode ? selectedNode.name : "select a node"}
-                  </DropdownToggle>
-                }
+                  </MenuToggle>
+                )}
                 isOpen={isOpen}
-                dropdownItems={nodeDropDownOptions}
-              />
+              >
+                <DropdownList>{nodeDropDownOptions}</DropdownList>
+              </Dropdown>
             </div>
             {selectedNode && (
               <>

@@ -17,7 +17,9 @@
  * under the License.
  */
 import React, { useCallback, useMemo, useState } from "react";
-import { Dropdown, DropdownItem, KebabToggle } from "@patternfly/react-core/deprecated";
+import { Dropdown, DropdownItem, DropdownList } from "@patternfly/react-core/dist/js/components/Dropdown";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { EllipsisVIcon } from "@patternfly/react-icons/dist/js/icons/ellipsis-v-icon";
 import { checkProcessInstanceState } from "../utils/ProcessListUtils";
 import { ProcessInstance, ProcessInstanceState } from "@kie-tools/runtime-tools-process-gateway-api/dist/types";
 import { OUIAProps, componentOuiaProps } from "@kie-tools/runtime-tools-components/dist/ouiaTools";
@@ -84,22 +86,30 @@ const ProcessListActionsKebab: React.FC<ProcessListActionsKebabProps & OUIAProps
   return (
     <Dropdown
       onSelect={onSelect}
-      toggle={
-        <KebabToggle
+      onOpenChange={onToggle}
+      toggle={(toggleRef) => (
+        <MenuToggle
+          ref={toggleRef}
+          variant="plain"
+          aria-label="Actions"
           isDisabled={checkProcessInstanceState(processInstance)}
-          onToggle={(_event, isOpen: boolean) => onToggle(isOpen)}
+          isExpanded={isKebabOpen}
+          onClick={() => onToggle(!isKebabOpen)}
           data-testid="kebab-toggle"
           id="kebab-toggle"
-        />
-      }
+          {...componentOuiaProps(ouiaId, "process-list-actions-kebab", ouiaSafe)}
+        >
+          <EllipsisVIcon />
+        </MenuToggle>
+      )}
       isOpen={isKebabOpen}
       isPlain
-      position="right"
+      popperProps={{ position: "right" }}
       aria-label="process instance actions dropdown"
       aria-labelledby="process instance actions dropdown"
-      dropdownItems={dropDownList}
-      {...componentOuiaProps(ouiaId, "process-list-actions-kebab", ouiaSafe)}
-    />
+    >
+      <DropdownList>{dropDownList}</DropdownList>
+    </Dropdown>
   );
 };
 
