@@ -40,8 +40,8 @@
   background-attachment: unset;
 }
 
-.kogito-consoles-common--PageLayout .pf-v5-c-page__header-brand-link .pf-v5-c-brand {
-  --pf-v5-c-page__header-brand-link--c-brand--MaxHeight: 42px;
+.kogito-consoles-common--PageLayout .pf-v5-c-masthead__brand .pf-v5-c-brand {
+  max-height: 42px;
 }
 
 .page--toolbar {
