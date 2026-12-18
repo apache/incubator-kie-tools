@@ -18,7 +18,7 @@
  */
 
 import React, { useCallback, useMemo } from "react";
-import { DropdownGroup, DropdownItem } from "@patternfly/react-core/deprecated";
+import { DropdownGroup, DropdownItem, DropdownList } from "@patternfly/react-core/dist/js/components/Dropdown";
 import { WorkspaceFile } from "@kie-tools-core/workspaces-git-fs/dist/context/WorkspacesContext";
 import { ActiveWorkspace } from "@kie-tools-core/workspaces-git-fs/dist/model/ActiveWorkspace";
 import { Divider } from "@patternfly/react-core/dist/js/components/Divider";
@@ -51,15 +51,17 @@ export const EmbedDropdownGroup = (props: Props) => {
     <>
       <Divider key={"divider-other-group"} />
       <DropdownGroup key={"other-group"} label="Other">
-        <DropdownItem
-          key={`dropdown-embed`}
-          data-testid="dropdown-embed"
-          component="button"
-          onClick={openEmbedModal}
-          icon={<ColumnsIcon />}
-        >
-          {i18n.editorToolbar.embed}...
-        </DropdownItem>
+        <DropdownList>
+          <DropdownItem
+            key={`dropdown-embed`}
+            data-testid="dropdown-embed"
+            component="button"
+            onClick={openEmbedModal}
+            icon={<ColumnsIcon />}
+          >
+            {i18n.editorToolbar.embed}...
+          </DropdownItem>
+        </DropdownList>
       </DropdownGroup>
     </>
   );

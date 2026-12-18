@@ -18,7 +18,8 @@
  */
 
 import React from "react";
-import { Dropdown, DropdownPosition, DropdownToggle } from "@patternfly/react-core/deprecated";
+import { Dropdown } from "@patternfly/react-core/dist/js/components/Dropdown";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import EllipsisVIcon from "@patternfly/react-icons/dist/js/icons/ellipsis-v-icon";
 
 export function KebabDropdown(props: {
@@ -28,22 +29,26 @@ export function KebabDropdown(props: {
 }) {
   return (
     <Dropdown
-      className={"kie-tools--masthead-hoverable"}
       isOpen={props.state[0]}
       isPlain={true}
-      position={DropdownPosition.right}
+      popperProps={{ position: "right" }}
       onSelect={() => props.state[1](false)}
-      toggle={
-        <DropdownToggle
+      onOpenChange={(isOpen) => props.state[1](isOpen)}
+      toggle={(toggleRef) => (
+        <MenuToggle
+          ref={toggleRef}
           id={props.id}
-          toggleIndicator={null}
-          onToggle={(_event, isOpen) => props.state[1](isOpen)}
+          variant="plain"
+          className={"kie-tools--masthead-hoverable"}
+          onClick={() => props.state[1](!props.state[0])}
+          isExpanded={props.state[0]}
           ouiaId={props.id}
         >
           <EllipsisVIcon />
-        </DropdownToggle>
-      }
-      dropdownItems={props.items}
-    />
+        </MenuToggle>
+      )}
+    >
+      {props.items}
+    </Dropdown>
   );
 }

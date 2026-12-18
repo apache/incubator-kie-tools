@@ -17,7 +17,9 @@
  * under the License.
  */
 import React, { useState } from "react";
-import { Dropdown, DropdownItem, DropdownSeparator, DropdownToggle } from "@patternfly/react-core/deprecated";
+import { Dropdown, DropdownItem, DropdownList } from "@patternfly/react-core/dist/js/components/Dropdown";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { Divider } from "@patternfly/react-core/dist/js/components/Divider";
 import { Toolbar, ToolbarGroup, ToolbarItem } from "@patternfly/react-core/dist/js/components/Toolbar";
 import { Avatar } from "@patternfly/react-core/dist/js/components/Avatar";
 import accessibleStyles from "@patternfly/react-styles/css/utilities/Accessibility/accessibility";
@@ -78,7 +80,7 @@ const PageToolbar: React.FunctionComponent<OUIAProps> = ({ ouiaId, ouiaSafe }) =
   );
 
   if (supportsLogout(context.userContext)) {
-    userDropdownItems.push(<DropdownSeparator key={userDropdownItems.length} />);
+    userDropdownItems.push(<Divider component="li" key={userDropdownItems.length} />);
     userDropdownItems.push(
       <DropdownItem key={userDropdownItems.length} onClick={handleLogout}>
         Log out
@@ -94,22 +96,24 @@ const PageToolbar: React.FunctionComponent<OUIAProps> = ({ ouiaId, ouiaSafe }) =
           <ToolbarItem className={css(accessibleStyles.screenReader, accessibleStyles.visibleOnMd)}>
             <Dropdown
               isPlain
-              position="right"
+              popperProps={{ position: "right" }}
               onSelect={onDropdownSelect}
+              onOpenChange={onDropdownToggle}
               isOpen={isDropdownOpen}
-              toggle={
-                <DropdownToggle
-                  onToggle={(_event, _isDropdownOpen: boolean | ((prevState: boolean) => boolean)) =>
-                    onDropdownToggle(_isDropdownOpen)
-                  }
+              toggle={(toggleRef) => (
+                <MenuToggle
+                  ref={toggleRef}
+                  isExpanded={isDropdownOpen}
+                  onClick={() => onDropdownToggle(!isDropdownOpen)}
                   icon={<Avatar src={userImage} alt="User Avatar" />}
+                  data-testid={"pageToolbar-dropdown"}
                 >
                   {getUserName()}
-                </DropdownToggle>
-              }
-              dropdownItems={userDropdownItems}
-              data-testid={"pageToolbar-dropdown"}
-            />
+                </MenuToggle>
+              )}
+            >
+              <DropdownList>{userDropdownItems}</DropdownList>
+            </Dropdown>
           </ToolbarItem>
         </ToolbarGroup>
       </Toolbar>

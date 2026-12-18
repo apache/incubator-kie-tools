@@ -19,7 +19,7 @@
 
 import * as React from "react";
 import { useState, ReactElement } from "react";
-import { DropdownGroup, DropdownItem, DropdownPosition } from "@patternfly/react-core/deprecated";
+import { DropdownGroup, DropdownItem, DropdownList } from "@patternfly/react-core/dist/js/components/Dropdown";
 import { TrashIcon } from "@patternfly/react-icons/dist/js/icons/trash-icon";
 import { ResponsiveDropdown } from "../ResponsiveDropdown/ResponsiveDropdown";
 import { ResponsiveDropdownToggle } from "../ResponsiveDropdown/ResponsiveDropdownToggle";
@@ -36,26 +36,31 @@ export function DeleteDropdownWithConfirmation(
   return (
     <ResponsiveDropdown
       onClick={(e) => e.stopPropagation()}
-      className={props.isHoverable ? "kie-tools--masthead-hoverable" : ""}
       onSelect={() => setDeleteDropdownOpen(false)}
       onClose={() => setDeleteDropdownOpen(false)}
+      onOpenChange={setDeleteDropdownOpen}
       isOpen={isDeleteDropdownOpen}
       isPlain={true}
-      position={DropdownPosition.right}
-      menuAppendTo={document.body}
-      toggle={
+      popperProps={{ position: "right", appendTo: document.body }}
+      toggle={(toggleRef) => (
         <ResponsiveDropdownToggle
+          ref={toggleRef}
+          className={props.isHoverable ? "kie-tools--masthead-hoverable" : ""}
           style={{ color: "unset" }}
+          variant="plain"
           icon={<TrashIcon />}
-          toggleIndicator={null}
-          onToggle={() => setDeleteDropdownOpen((prev) => !prev)}
-          onClick={(e) => e.stopPropagation()}
+          isExpanded={isDeleteDropdownOpen}
+          onClick={(e) => {
+            e.stopPropagation();
+            setDeleteDropdownOpen((prev) => !prev);
+          }}
         >
           {props.label}
         </ResponsiveDropdownToggle>
-      }
-      dropdownItems={[
-        <DropdownGroup label={"Are you sure?"} key="confirm-delete">
+      )}
+    >
+      <DropdownGroup label={"Are you sure?"} key="confirm-delete">
+        <DropdownList>
           <DropdownItem
             tabIndex={1}
             onClick={(e) => {
@@ -65,8 +70,8 @@ export function DeleteDropdownWithConfirmation(
           >
             {props.item}
           </DropdownItem>
-        </DropdownGroup>,
-      ]}
-    />
+        </DropdownList>
+      </DropdownGroup>
+    </ResponsiveDropdown>
   );
 }

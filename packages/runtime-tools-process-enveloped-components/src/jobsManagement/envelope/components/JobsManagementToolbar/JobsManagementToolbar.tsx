@@ -17,7 +17,9 @@
  * under the License.
  */
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { DropdownItem, Dropdown, KebabToggle } from "@patternfly/react-core/deprecated";
+import { DropdownItem, Dropdown, DropdownList } from "@patternfly/react-core/dist/js/components/Dropdown";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { EllipsisVIcon } from "@patternfly/react-icons/dist/js/icons/ellipsis-v-icon";
 import { Button } from "@patternfly/react-core/dist/js/components/Button";
 import { Select, SelectOption, SelectVariant } from "@patternfly/react-core/deprecated";
 import {
@@ -120,7 +122,7 @@ const JobsManagementToolbar: React.FC<JobsManagementToolbarProps & OUIAProps> = 
     setIsKebabOpen((currentIsKebabOpen) => !currentIsKebabOpen);
   }, []);
 
-  const cancelJobsKebabToggle = useCallback((isOpen): void => {
+  const cancelJobsKebabToggle = useCallback((isOpen: boolean): void => {
     setIsKebabOpen(isOpen);
   }, []);
 
@@ -153,11 +155,23 @@ const JobsManagementToolbar: React.FC<JobsManagementToolbarProps & OUIAProps> = 
         <OverflowMenuControl>
           <Dropdown
             onSelect={cancelJobsOptionSelect}
-            toggle={<KebabToggle onToggle={cancelJobsKebabToggle} />}
+            onOpenChange={cancelJobsKebabToggle}
+            toggle={(toggleRef) => (
+              <MenuToggle
+                ref={toggleRef}
+                variant="plain"
+                aria-label="Actions"
+                isExpanded={isKebabOpen}
+                onClick={() => cancelJobsKebabToggle(!isKebabOpen)}
+              >
+                <EllipsisVIcon />
+              </MenuToggle>
+            )}
             isOpen={isKebabOpen}
             isPlain
-            dropdownItems={dropdownItemsCancelJobsButtons()}
-          />
+          >
+            <DropdownList>{dropdownItemsCancelJobsButtons()}</DropdownList>
+          </Dropdown>
         </OverflowMenuControl>
       </OverflowMenu>
     ),

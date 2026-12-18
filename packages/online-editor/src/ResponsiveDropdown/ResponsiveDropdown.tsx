@@ -17,15 +17,18 @@
  * under the License.
  */
 
-import React from "react";
-import { Dropdown, DropdownProps } from "@patternfly/react-core/deprecated";
+import React, { useRef } from "react";
+import { Dropdown, DropdownList, DropdownProps } from "@patternfly/react-core/dist/js/components/Dropdown";
+import { Menu, MenuContent } from "@patternfly/react-core/dist/js/components/Menu";
 
 import { useWindowSizeRelationToBreakpoint } from "./hooks";
 import { ResponsiveDropdownContext } from "./ResponsiveDropdownContext";
 import { ResponsiveDropdownModal } from "./ResponsiveDropdownModal";
 import { Breakpoint, RelationToBreakpoint } from "../responsiveBreakpoints/ResponsiveBreakpoints";
 
-export interface ResponsiveDropdownProps extends DropdownProps {
+export interface ResponsiveDropdownProps extends Omit<DropdownProps, "toggle" | "title"> {
+  /** Dropdown toggle. Must be a renderer function which forwards the given toggle ref. */
+  toggle: (toggleRef: React.RefObject<any>) => React.ReactNode;
   /** Array of nodes that will be rendered in the dropdown Menu list */
   dropdownItems?: React.ReactNode[];
   /** Breakpoint from which the dropdown should turn into a Modal */
@@ -36,20 +39,41 @@ export interface ResponsiveDropdownProps extends DropdownProps {
   title?: string;
 }
 
-export function ResponsiveDropdown(props: React.PropsWithChildren<ResponsiveDropdownProps>) {
-  const isModal = useWindowSizeRelationToBreakpoint(props.switchingBreakpoint || "sm") === RelationToBreakpoint.Below;
+export function ResponsiveDropdown({
+  switchingBreakpoint,
+  onClose,
+  title,
+  dropdownItems,
+  children,
+  toggle,
+  popperProps,
+  ...dropdownProps
+}: React.PropsWithChildren<ResponsiveDropdownProps>) {
+  const isModal = useWindowSizeRelationToBreakpoint(switchingBreakpoint || "sm") === RelationToBreakpoint.Below;
+  const toggleRef = useRef<any>(null);
+
+  const content = (
+    <>
+      {dropdownItems && <DropdownList>{dropdownItems}</DropdownList>}
+      {children}
+    </>
+  );
 
   return (
     <ResponsiveDropdownContext.Provider value={{ isModal }}>
       {isModal ? (
         <>
-          {props.toggle}
-          <ResponsiveDropdownModal isOpen={props.isOpen} onClose={props.onClose} title={props.title}>
-            <Dropdown {...props} isOpen={true} isFullHeight={true} toggle={<></>} style={{ width: "100%" }} />
+          {toggle(toggleRef)}
+          <ResponsiveDropdownModal isOpen={dropdownProps.isOpen} onClose={onClose} title={title}>
+            <Menu isPlain={true} onSelect={dropdownProps.onSelect} style={{ width: "100%" }}>
+              <MenuContent>{content}</MenuContent>
+            </Menu>
           </ResponsiveDropdownModal>
         </>
       ) : (
-        <Dropdown {...props} menuAppendTo={props.menuAppendTo ?? document.body} />
+        <Dropdown {...dropdownProps} toggle={toggle} popperProps={{ appendTo: document.body, ...popperProps }}>
+          {content}
+        </Dropdown>
       )}
     </ResponsiveDropdownContext.Provider>
   );

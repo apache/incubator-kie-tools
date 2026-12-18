@@ -18,7 +18,13 @@
  */
 
 import React, { useState } from "react";
-import { Dropdown, DropdownGroup, DropdownItem, DropdownToggle } from "@patternfly/react-core/deprecated";
+import {
+  Dropdown,
+  DropdownGroup,
+  DropdownItem,
+  DropdownList,
+} from "@patternfly/react-core/dist/js/components/Dropdown";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import { Flex, FlexItem } from "@patternfly/react-core/dist/js/layouts/Flex";
 import { Tooltip } from "@patternfly/react-core/dist/js/components/Tooltip";
 import { Text, TextContent, TextVariants } from "@patternfly/react-core/dist/js/components/Text";
@@ -59,13 +65,19 @@ export function VsCodeDropdownMenu(props: { workspace: ActiveWorkspace }) {
       }}
     >
       <Dropdown
-        className={"kie-tools--masthead-hoverable"}
         isPlain={true}
         onSelect={() => setVsCodeDropdownOpen(false)}
+        onOpenChange={setVsCodeDropdownOpen}
         isOpen={isVsCodeDropdownOpen}
-        position={"right"}
-        toggle={
-          <DropdownToggle toggleIndicator={null} onToggle={(_event, val) => setVsCodeDropdownOpen(val)}>
+        popperProps={{ position: "right" }}
+        toggle={(toggleRef) => (
+          <MenuToggle
+            ref={toggleRef}
+            variant="plain"
+            className={"kie-tools--masthead-hoverable"}
+            isExpanded={isVsCodeDropdownOpen}
+            onClick={() => setVsCodeDropdownOpen((prev) => !prev)}
+          >
             <Flex flexWrap={{ default: "nowrap" }}>
               <FlexItem
                 style={{
@@ -102,32 +114,33 @@ export function VsCodeDropdownMenu(props: { workspace: ActiveWorkspace }) {
                 <CaretDownIcon />
               </FlexItem>
             </Flex>
-          </DropdownToggle>
-        }
-        dropdownItems={[
-          <DropdownGroup key={"open-in-vscode"}>
-            {navigationStatus.shouldBlockNavigationTo({ pathname: "__external" }) && (
-              <>
-                <Alert
-                  isInline={true}
-                  variant={"warning"}
-                  title={"You have new changes to Push"}
-                  actionLinks={
-                    <PushToGitAlertActionLinks
-                      changeGitAuthSessionId={changeGitAuthSessionId}
-                      workspaceDescriptor={props.workspace.descriptor}
-                      canPush={canPushToGitRepository}
-                      authSessionSelectFilter={authSessionSelectFilter}
-                      remoteRef={`${GIT_ORIGIN_REMOTE_NAME}/${props.workspace.descriptor.origin.branch}`}
-                      onPush={pushToGitRepository}
-                    />
-                  }
-                >
-                  {`Opening '${props.workspace.descriptor.name}' on vscode.dev won't show your latest changes.`}
-                </Alert>
-                <Divider />
-              </>
-            )}
+          </MenuToggle>
+        )}
+      >
+        <DropdownGroup key={"open-in-vscode"}>
+          {navigationStatus.shouldBlockNavigationTo({ pathname: "__external" }) && (
+            <>
+              <Alert
+                isInline={true}
+                variant={"warning"}
+                title={"You have new changes to Push"}
+                actionLinks={
+                  <PushToGitAlertActionLinks
+                    changeGitAuthSessionId={changeGitAuthSessionId}
+                    workspaceDescriptor={props.workspace.descriptor}
+                    canPush={canPushToGitRepository}
+                    authSessionSelectFilter={authSessionSelectFilter}
+                    remoteRef={`${GIT_ORIGIN_REMOTE_NAME}/${props.workspace.descriptor.origin.branch}`}
+                    onPush={pushToGitRepository}
+                  />
+                }
+              >
+                {`Opening '${props.workspace.descriptor.name}' on vscode.dev won't show your latest changes.`}
+              </Alert>
+              <Divider />
+            </>
+          )}
+          <DropdownList>
             <DropdownItem
               style={{ minWidth: "400px" }}
               href={`https://vscode.dev/github${
@@ -141,7 +154,7 @@ export function VsCodeDropdownMenu(props: { workspace: ActiveWorkspace }) {
             >
               vscode.dev
             </DropdownItem>
-            <Divider />
+            <Divider component="li" />
             <DropdownItem
               href={`vscode://vscode.git/clone?url=${props.workspace.descriptor.origin.url.toString()}`}
               target={"_blank"}
@@ -150,9 +163,9 @@ export function VsCodeDropdownMenu(props: { workspace: ActiveWorkspace }) {
             >
               VS Code Desktop
             </DropdownItem>
-          </DropdownGroup>,
-        ]}
-      />
+          </DropdownList>
+        </DropdownGroup>
+      </Dropdown>
     </FlexItem>
   );
 }

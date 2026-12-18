@@ -30,11 +30,10 @@ import {
   GitAuthProviderType,
 } from "../../../authProviders/AuthProvidersApi";
 import { SelectPosition } from "@patternfly/react-core/deprecated";
-import { DropdownGroup, DropdownItem } from "@patternfly/react-core/deprecated";
+import { DropdownGroup, DropdownItem, DropdownList } from "@patternfly/react-core/dist/js/components/Dropdown";
 import { Alert } from "@patternfly/react-core/dist/js/components/Alert";
 import { AuthSessionSelect } from "../../../authSessions/AuthSessionSelect";
 import { AccountsDispatchActionKind, useAccountsDispatch } from "../../../accounts/AccountsContext";
-import { Tooltip } from "@patternfly/react-core/dist/js/components/Tooltip";
 import { switchExpression } from "@kie-tools-core/switch-expression-ts";
 import BitbucketIcon from "@patternfly/react-icons/dist/js/icons/bitbucket-icon";
 import GithubIcon from "@patternfly/react-icons/dist/js/icons/github-icon";
@@ -98,15 +97,10 @@ export const GitDropdownGroup = (props: Props) => {
         >
           {`Manage authentication sources for '${props.workspace.descriptor.name}' to be able to create Repository, GitHub Gist, Bitbucket Snippet or GitLab Snippet.`}
         </Alert>
-        {authProvider && (
-          <Tooltip
-            data-testid={"create-git-repository-tooltip"}
-            key={`dropdown-create-git-repository`}
-            content={<div>{"Click to create a repository."}</div>}
-            trigger={!canCreateGitRepository ? "mouseenter click" : ""}
-            position="left"
-          >
+        <DropdownList>
+          {authProvider && (
             <DropdownItem
+              key={`dropdown-create-git-repository`}
               icon={switchExpression(authProvider?.type as GitAuthProviderType, {
                 bitbucket: <BitbucketIcon />,
                 github: <GithubIcon />,
@@ -117,6 +111,11 @@ export const GitDropdownGroup = (props: Props) => {
               component="button"
               onClick={() => setCreateGitRepositoryModalOpen(true)}
               isDisabled={!canCreateGitRepository}
+              tooltipProps={{
+                content: <div>{"Click to create a repository."}</div>,
+                trigger: !canCreateGitRepository ? "mouseenter click" : "",
+                position: "left",
+              }}
             >
               Create{" "}
               {switchExpression(authProvider?.type as GitAuthProviderType, {
@@ -127,25 +126,10 @@ export const GitDropdownGroup = (props: Props) => {
               })}
               ...
             </DropdownItem>
-          </Tooltip>
-        )}
-        {authProvider && (
-          <Tooltip
-            data-testid={"create-gist-or-snippet-tooltip"}
-            key={`dropdown-create-gist-or-snippet`}
-            content={
-              <div>
-                {switchExpression(authProvider?.type as GistEnabledAuthProviderType, {
-                  github: i18n.editorToolbar.cantCreateGistTooltip,
-                  bitbucket: i18n.editorToolbar.cantCreateSnippetTooltip,
-                  gitlab: i18n.editorToolbar.cantCreateSnippetTooltip,
-                })}
-              </div>
-            }
-            trigger={!canCreateGistOrSnippet ? "mouseenter click" : ""}
-            position="left"
-          >
+          )}
+          {authProvider && (
             <DropdownItem
+              key={`dropdown-create-gist-or-snippet`}
               icon={switchExpression(authProvider?.type as GistEnabledAuthProviderType, {
                 bitbucket: <BitbucketIcon />,
                 github: <GithubIcon />,
@@ -155,6 +139,19 @@ export const GitDropdownGroup = (props: Props) => {
               component="button"
               onClick={() => setCreateGistOrSnippetModalOpen(true)}
               isDisabled={!canCreateGistOrSnippet}
+              tooltipProps={{
+                content: (
+                  <div>
+                    {switchExpression(authProvider?.type as GistEnabledAuthProviderType, {
+                      github: i18n.editorToolbar.cantCreateGistTooltip,
+                      bitbucket: i18n.editorToolbar.cantCreateSnippetTooltip,
+                      gitlab: i18n.editorToolbar.cantCreateSnippetTooltip,
+                    })}
+                  </div>
+                ),
+                trigger: !canCreateGistOrSnippet ? "mouseenter click" : "",
+                position: "left",
+              }}
             >
               {switchExpression(authProvider?.type as GistEnabledAuthProviderType, {
                 github: i18n.editorToolbar.createGist,
@@ -162,8 +159,8 @@ export const GitDropdownGroup = (props: Props) => {
                 gitlab: i18n.editorToolbar.createSnippet,
               })}
             </DropdownItem>
-          </Tooltip>
-        )}
+          )}
+        </DropdownList>
       </DropdownGroup>
     </>
   );

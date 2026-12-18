@@ -19,10 +19,9 @@
 
 import * as React from "react";
 import { useCallback, useState } from "react";
-import { DropdownItem } from "@patternfly/react-core/dist/js/deprecated/components/Dropdown/DropdownItem";
+import { DropdownItem } from "@patternfly/react-core/dist/js/components/Dropdown";
 import { Spinner } from "@patternfly/react-core/dist/js/components/Spinner";
 import PlusIcon from "@patternfly/react-icons/dist/js/icons/plus-icon";
-import { Tooltip } from "@patternfly/react-core/dist/js/components/Tooltip";
 import { Modal, ModalVariant } from "@patternfly/react-core/dist/js/components/Modal";
 import { Button } from "@patternfly/react-core/dist/js/components/Button";
 import { TextContent, Text, TextVariants } from "@patternfly/react-core/dist/js/components/Text";
@@ -90,30 +89,17 @@ const ImportJavaClassesDropdownItem = ({
     i18n.modalButton.disabledMessage,
     i18n.modalButton.errorMessage,
   ]);
+  const tooltipMessage = defineTooltipMessage();
   return (
-    <>
-      {defineTooltipMessage() ? (
-        <Tooltip content={defineTooltipMessage()}>
-          <DropdownItem
-            style={{ minWidth: "240px" }}
-            icon={isLanguageServerLoading ? <Spinner size="md" /> : <PlusIcon />}
-            isDisabled={isLanguageServerDisabled || isLanguageServerLoading}
-            {...props}
-          >
-            {i18n.modalButton.text}
-          </DropdownItem>
-        </Tooltip>
-      ) : (
-        <DropdownItem
-          style={{ minWidth: "240px" }}
-          icon={isLanguageServerLoading ? <Spinner size="md" /> : <PlusIcon />}
-          isDisabled={isLanguageServerDisabled || isLanguageServerLoading}
-          {...props}
-        >
-          {i18n.modalButton.text}
-        </DropdownItem>
-      )}
-    </>
+    <DropdownItem
+      style={{ minWidth: "240px" }}
+      icon={isLanguageServerLoading ? <Spinner size="md" /> : <PlusIcon />}
+      isDisabled={isLanguageServerDisabled || isLanguageServerLoading}
+      tooltipProps={tooltipMessage ? { content: tooltipMessage } : undefined}
+      {...props}
+    >
+      {i18n.modalButton.text}
+    </DropdownItem>
   );
 };
 

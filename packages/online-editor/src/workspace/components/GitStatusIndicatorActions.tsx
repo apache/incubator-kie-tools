@@ -31,7 +31,9 @@ import {
   AlertActionLink,
   AlertVariant,
 } from "@patternfly/react-core/dist/js/components/Alert";
-import { Dropdown, DropdownItem, DropdownPosition, KebabToggle } from "@patternfly/react-core/deprecated";
+import { Dropdown, DropdownItem, DropdownList } from "@patternfly/react-core/dist/js/components/Dropdown";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import EllipsisVIcon from "@patternfly/react-icons/dist/js/icons/ellipsis-v-icon";
 import { Button } from "@patternfly/react-core/dist/js/components/Button";
 import { Flex, FlexItem } from "@patternfly/react-core/dist/js/layouts/Flex";
 import { Popover, PopoverPosition } from "@patternfly/react-core/dist/js/components/Popover";
@@ -345,36 +347,44 @@ const MultipleActionsPopoverWithDropdown = (props: {
               <FlexItem>
                 <Dropdown
                   id="dd-popover-with-actions-dropdown"
-                  dropdownItems={props.actions.map((action) => (
-                    <DropdownItem key={action.id} onClick={() => setSelectedActionId(action.id)}>
-                      <Flex
-                        direction={{ default: "row" }}
-                        spacer={{ default: "spacerMd" }}
-                        flexWrap={{ default: "nowrap" }}
-                      >
-                        <FlexItem>{action.titleIcon}</FlexItem>
-                        <FlexItem>
-                          <TextContent>
-                            <Text component="h4">{action.titleText}</Text>
-                          </TextContent>
-                        </FlexItem>
-                      </Flex>
-                    </DropdownItem>
-                  ))}
                   isOpen={isDropdownOpen}
                   isPlain
-                  position={DropdownPosition.right}
+                  popperProps={{ position: "right" }}
                   onSelect={() => {
                     setDropdownOpen(false);
                   }}
-                  toggle={
-                    <KebabToggle
-                      onToggle={(_event, value) => {
-                        setDropdownOpen(value);
-                      }}
-                    />
-                  }
-                />
+                  onOpenChange={setDropdownOpen}
+                  toggle={(toggleRef) => (
+                    <MenuToggle
+                      ref={toggleRef}
+                      variant="plain"
+                      aria-label="Actions"
+                      isExpanded={isDropdownOpen}
+                      onClick={() => setDropdownOpen((prev) => !prev)}
+                    >
+                      <EllipsisVIcon />
+                    </MenuToggle>
+                  )}
+                >
+                  <DropdownList>
+                    {props.actions.map((action) => (
+                      <DropdownItem key={action.id} onClick={() => setSelectedActionId(action.id)}>
+                        <Flex
+                          direction={{ default: "row" }}
+                          spacer={{ default: "spacerMd" }}
+                          flexWrap={{ default: "nowrap" }}
+                        >
+                          <FlexItem>{action.titleIcon}</FlexItem>
+                          <FlexItem>
+                            <TextContent>
+                              <Text component="h4">{action.titleText}</Text>
+                            </TextContent>
+                          </FlexItem>
+                        </Flex>
+                      </DropdownItem>
+                    ))}
+                  </DropdownList>
+                </Dropdown>
               </FlexItem>
             </Flex>
             {props.description}
