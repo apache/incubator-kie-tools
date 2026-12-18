@@ -33,16 +33,13 @@
   background-color: var(--pf-v5-c-page__header--BackgroundColor);
   border-radius: 8px;
 }
-.kie-tools--masthead-hoverable-dark .pf-v5-c-select__toggle-arrow {
+.kie-tools--masthead-hoverable-dark .pf-v5-c-select__toggle-arrow,
+.kie-tools--masthead-hoverable-dark .pf-v5-c-menu-toggle__controls {
   color: lightgray;
 }
 .kie-tools--masthead-hoverable-dark:hover,
 .kie-tools--masthead-hoverable-dark > .pf-v5-c-select__toggle:hover {
   background-color: rgba(255, 255, 255, 0.08);
-}
-
-.kogito-management-console__auth-session-select .pf-v5-c-select__menu {
-  right: 0;
 }
 
 .kogito-management-console__auth-session-select-disabled {

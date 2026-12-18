@@ -41,7 +41,9 @@ import {
 } from "@patternfly/react-core/dist/js/components/OverflowMenu";
 import { Tooltip } from "@patternfly/react-core/dist/js/components/Tooltip";
 import { Button } from "@patternfly/react-core/dist/js/components/Button";
-import { Select, SelectOption, SelectVariant } from "@patternfly/react-core/deprecated";
+import { Select, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
+import { MenuToggle, MenuToggleElement } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { Badge } from "@patternfly/react-core/dist/js/components/Badge";
 import { TextInput } from "@patternfly/react-core/dist/js/components/TextInput";
 import { InputGroup, InputGroupItem } from "@patternfly/react-core/dist/js/components/InputGroup";
 import { FilterIcon } from "@patternfly/react-icons/dist/js/icons/filter-icon";
@@ -286,21 +288,20 @@ const ProcessListToolbar: React.FC<ProcessListToolbarProps & OUIAProps> = ({
     setIsExpanded(isExpandedItem);
   };
 
+  const onStatusSelect = (_event: React.MouseEvent<Element, MouseEvent> | undefined, selection): void => {
+    if (processStates.includes(selection)) {
+      setProcessStates(processStates.filter((state) => state !== selection));
+    } else {
+      setProcessStates([...processStates, selection]);
+    }
+  };
+
   const onProcessManagementButtonSelect = (): void => {
     setIsKebabOpen(!isKebabOpen);
   };
 
   const onProcessManagementKebabToggle = (isOpen: boolean) => {
     setIsKebabOpen(isOpen);
-  };
-
-  const onSelect = (event, selection): void => {
-    if (processStates.includes(selection)) {
-      const newProcessStates = [...processStates].filter((state) => state !== selection);
-      setProcessStates(newProcessStates);
-    } else {
-      setProcessStates([...processStates, selection]);
-    }
   };
 
   const onDeleteChip = async (categoryName: Category, value: string) => {
@@ -448,13 +449,16 @@ const ProcessListToolbar: React.FC<ProcessListToolbarProps & OUIAProps> = ({
     setProcessInstances(clonedProcessInstances);
   };
 
-  const statusMenuItems: JSX.Element[] = [
-    <SelectOption key="ACTIVE" value="ACTIVE" />,
-    <SelectOption key="COMPLETED" value="COMPLETED" />,
-    <SelectOption key="ERROR" value="ERROR" />,
-    <SelectOption key="ABORTED" value="ABORTED" />,
-    <SelectOption key="SUSPENDED" value="SUSPENDED" />,
-  ];
+  const statusMenuItems: JSX.Element[] = ["ACTIVE", "COMPLETED", "ERROR", "ABORTED", "SUSPENDED"].map((status) => (
+    <SelectOption
+      key={status}
+      value={status}
+      hasCheckbox
+      isSelected={processStates.includes(status as ProcessInstanceState)}
+    >
+      {status}
+    </SelectOption>
+  ));
 
   const checkboxItems = [
     <DropdownItem key="none" onClick={() => handleCheckboxSelectClick(BulkSelectionType.NONE, false)} id="none">
@@ -584,17 +588,29 @@ const ProcessListToolbar: React.FC<ProcessListToolbarProps & OUIAProps> = ({
           id="datatoolbar-filter-status"
         >
           <Select
-            variant={SelectVariant.checkbox}
+            role="menu"
             aria-label="Status"
-            onToggle={(_event, isExpandedItem: boolean) => onStatusToggle(isExpandedItem)}
-            onSelect={onSelect}
-            selections={processStates}
+            onOpenChange={onStatusToggle}
+            onSelect={onStatusSelect}
+            selected={processStates}
             isOpen={isExpanded}
-            placeholderText="Status"
             id="status-select"
             data-testid="status-select"
+            popperProps={{ appendTo: "inline" }}
+            toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
+              <MenuToggle
+                ref={toggleRef}
+                id="status-select-toggle"
+                aria-label="Status"
+                onClick={() => onStatusToggle(!isExpanded)}
+                isExpanded={isExpanded}
+                badge={processStates.length > 0 ? <Badge isRead>{processStates.length}</Badge> : undefined}
+              >
+                Status
+              </MenuToggle>
+            )}
           >
-            {statusMenuItems}
+            <SelectList>{statusMenuItems}</SelectList>
           </Select>
         </ToolbarFilter>
         <ToolbarFilter chips={filters.businessKey} deleteChip={onDeleteChip} categoryName={Category.BUSINESS_KEY}>

@@ -29,7 +29,6 @@ import { AuthProviderGroup } from "../authProviders/AuthProvidersApi";
 import { useAuthSessions } from "../authSessions/AuthSessionsContext";
 import { AuthSessionSelect } from "../authSessions/AuthSessionSelect";
 import { cloudAuthSessionSelectFilter } from "../authSessions/CompatibleAuthSessions";
-import { SelectPosition } from "@patternfly/react-core/deprecated";
 
 export function useDevDeploymentsDeployDropdownItems(workspace: ActiveWorkspace | undefined) {
   const devDeployments = useDevDeployments();
@@ -69,7 +68,7 @@ export function useDevDeploymentsDeployDropdownItems(workspace: ActiveWorkspace 
           <>
             <div style={{ padding: "0px 8px" }}>
               <AuthSessionSelect
-                position={SelectPosition.right}
+                position="right"
                 authSessionId={authSessionId}
                 setAuthSessionId={(newAuthSessionId) => {
                   setAuthSessionId(newAuthSessionId);

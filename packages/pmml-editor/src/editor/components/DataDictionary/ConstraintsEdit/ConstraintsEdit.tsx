@@ -21,7 +21,8 @@ import * as React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { Card, CardBody } from "@patternfly/react-core/dist/js/components/Card";
 import { FormGroup } from "@patternfly/react-core/dist/js/components/Form";
-import { Select, SelectOption, SelectVariant } from "@patternfly/react-core/deprecated";
+import { MenuToggle, MenuToggleElement } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { Select, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
 import { Tooltip } from "@patternfly/react-core/dist/js/components/Tooltip";
 import { HelpIcon } from "@patternfly/react-icons/dist/js/icons/help-icon";
 import { ConstraintType, DDDataField, RangeConstraint } from "../DataDictionaryContainer/DataDictionaryContainer";
@@ -56,7 +57,11 @@ const ConstraintsEdit = (props: ConstraintsEditProps) => {
     [dataType]
   );
 
-  const handleTypeChange = (event: React.MouseEvent | React.ChangeEvent, value: string) => {
+  const handleTypeChange = (
+    _event: React.MouseEvent<Element, MouseEvent> | undefined,
+    selection: string | number | undefined
+  ) => {
+    const value = (selection ?? "") as string;
     if (value !== constraintType) {
       setConstraintType(value);
       if (value === ConstraintType.RANGE) {
@@ -93,10 +98,6 @@ const ConstraintsEdit = (props: ConstraintsEditProps) => {
       }
     }
     setTypeSelectIsOpen(false);
-  };
-
-  const handleTypeToggle = () => {
-    setTypeSelectIsOpen(!typeSelectIsOpen);
   };
 
   const handleRangeSave = (updatedRanges: RangeConstraint[]) => {
@@ -215,30 +216,40 @@ const ConstraintsEdit = (props: ConstraintsEditProps) => {
           )
         }
       >
-        {/*PF 2020.08 has a bug setting width of a Select*/}
-        <div style={{ width: 300 }}>
+        <div style={{ width: 300 }} data-ouia-component-id="constraints-type">
           <Select
-            id="constraints-type"
-            variant={SelectVariant.single}
             aria-label="Select Constraint Type"
-            onToggle={handleTypeToggle}
-            onSelect={handleTypeChange}
-            selections={constraintType}
             isOpen={typeSelectIsOpen}
-            placeholderText={"Select a type"}
-            isDisabled={enabledTypeOptionsCount === 1}
-            ouiaId="constraints-type"
-          >
-            {typeOptions.map((item, index) => (
-              <SelectOption
-                key={index}
-                value={item.value}
-                isDisabled={item.disabled}
-                data-ouia-component-type="select-option"
+            selected={constraintType}
+            onSelect={handleTypeChange}
+            onOpenChange={setTypeSelectIsOpen}
+            popperProps={{ appendTo: "inline" }}
+            toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
+              <MenuToggle
+                id="constraints-type"
+                ref={toggleRef}
+                aria-label="Select Constraint Type"
+                onClick={() => setTypeSelectIsOpen((isOpen) => !isOpen)}
+                isExpanded={typeSelectIsOpen}
+                isDisabled={enabledTypeOptionsCount === 1}
+                isFullWidth={true}
               >
-                {item.label}
-              </SelectOption>
-            ))}
+                {typeOptions.find((item) => item.value === constraintType)?.label ?? "Select a type"}
+              </MenuToggle>
+            )}
+          >
+            <SelectList>
+              {typeOptions.map((item, index) => (
+                <SelectOption
+                  key={index}
+                  value={item.value}
+                  isDisabled={item.disabled}
+                  data-ouia-component-type="select-option"
+                >
+                  {item.label}
+                </SelectOption>
+              ))}
+            </SelectList>
           </Select>
         </div>
         <FormHelperText>

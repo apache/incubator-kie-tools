@@ -18,7 +18,9 @@
  */
 
 import { DmnBuiltInDataType, DmnDataType, generateUuid } from "@kie-tools/boxed-expression-component/dist/api";
-import { Select, SelectGroup, SelectOption, SelectVariant } from "@patternfly/react-core/deprecated";
+import { Select, SelectGroup, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { TextInputGroup, TextInputGroupMain } from "@patternfly/react-core/dist/js/components/TextInputGroup";
 import * as React from "react";
 import { useCallback, useRef, useState, useMemo } from "react";
 import { TypeRefLabel } from "./TypeRefLabel";
@@ -35,6 +37,9 @@ import { useDmnEditorI18n } from "../i18n";
 
 export type OnTypeRefChange = (newDataType: string | undefined) => void;
 export type OnCreateDataType = (newDataTypeName: string) => void;
+
+// Contains characters that are not allowed in data type names, so it can't clash with an existing one.
+const CREATE_DATA_TYPE_OPTION_VALUE = "<create-data-type>";
 export type OnToggle = (isExpanded: boolean) => void;
 
 export function TypeRefSelector({
@@ -55,7 +60,7 @@ export function TypeRefSelector({
   onChange: OnTypeRefChange;
   onCreate?: OnCreateDataType;
   onToggle?: OnToggle;
-  menuAppendTo?: "parent";
+  menuAppendTo?: "parent" | HTMLElement | (() => HTMLElement);
   removeDataTypes?: DataType[];
 }) {
   const { i18n } = useDmnEditorI18n();
@@ -129,68 +134,83 @@ export function TypeRefSelector({
         const selectGroups = [];
         if (filteredBuiltInFeelTypes.length > 0 || !searchText) {
           selectGroups.push(
-            <SelectGroup label={i18n.dataTypes.builtIn} key="builtin" style={{ minWidth: "300px" }}>
-              {filteredBuiltInFeelTypes.map((dt) => (
-                <SelectOption key={dt.name} value={dt.name}>
-                  {dt.name}
-                </SelectOption>
-              ))}
+            <SelectGroup label={i18n.dataTypes.builtIn} key="builtin">
+              <SelectList>
+                {filteredBuiltInFeelTypes.map((dt) => (
+                  <SelectOption key={dt.name} value={dt.name}>
+                    {dt.name}
+                  </SelectOption>
+                ))}
+              </SelectList>
             </SelectGroup>
           );
         }
         if (filteredCustomDataTypes.length > 0 || !searchText) {
           selectGroups.push(
-            <SelectGroup label={i18n.dataTypes.custom} key="custom" style={{ minWidth: "300px" }}>
-              {filteredCustomDataTypes.length > 0 ? (
-                filteredCustomDataTypes.map((dt) => (
-                  <SelectOption key={dt.feelName} value={dt.feelName}>
-                    {dt.feelName}
-                    &nbsp;
-                    <TypeRefLabel
-                      typeRef={dt.itemDefinition.typeRef?.__$$text}
-                      relativeToNamespace={dt.namespace}
-                      isCollection={dt.itemDefinition?.["@_isCollection"]}
-                    />
+            <SelectGroup label={i18n.dataTypes.custom} key="custom">
+              <SelectList>
+                {filteredCustomDataTypes.length > 0 ? (
+                  filteredCustomDataTypes.map((dt) => (
+                    <SelectOption key={dt.feelName} value={dt.feelName}>
+                      {dt.feelName}
+                      &nbsp;
+                      <TypeRefLabel
+                        typeRef={dt.itemDefinition.typeRef?.__$$text}
+                        relativeToNamespace={dt.namespace}
+                        isCollection={dt.itemDefinition?.["@_isCollection"]}
+                      />
+                    </SelectOption>
+                  ))
+                ) : (
+                  <SelectOption key={"None"} value={i18n.none} isDisabled={true}>
+                    {i18n.none}
                   </SelectOption>
-                ))
-              ) : (
-                <SelectOption key={"None"} value={"None"} isDisabled={true} />
-              )}
+                )}
+              </SelectList>
             </SelectGroup>
           );
         }
         if (filteredExternalDataTypes.length > 0 || !searchText) {
           selectGroups.push(
-            <SelectGroup label={i18n.dataTypes.external} key="external" style={{ minWidth: "300px" }}>
-              {filteredExternalDataTypes.length > 0 ? (
-                filteredExternalDataTypes.map((dt) => (
-                  <SelectOption key={dt.feelName} value={dt.feelName}>
-                    {dt.feelName}
-                    &nbsp;
-                    <TypeRefLabel
-                      typeRef={dt.itemDefinition.typeRef?.__$$text}
-                      relativeToNamespace={dt.namespace}
-                      isCollection={dt.itemDefinition?.["@_isCollection"]}
-                    />
+            <SelectGroup label={i18n.dataTypes.external} key="external">
+              <SelectList>
+                {filteredExternalDataTypes.length > 0 ? (
+                  filteredExternalDataTypes.map((dt) => (
+                    <SelectOption key={dt.feelName} value={dt.feelName}>
+                      {dt.feelName}
+                      &nbsp;
+                      <TypeRefLabel
+                        typeRef={dt.itemDefinition.typeRef?.__$$text}
+                        relativeToNamespace={dt.namespace}
+                        isCollection={dt.itemDefinition?.["@_isCollection"]}
+                      />
+                    </SelectOption>
+                  ))
+                ) : (
+                  <SelectOption key={"None"} value={i18n.none} isDisabled={true}>
+                    {i18n.none}
                   </SelectOption>
-                ))
-              ) : (
-                <SelectOption key={"None"} value={i18n.none} isDisabled={true} />
-              )}
+                )}
+              </SelectList>
             </SelectGroup>
           );
         }
         return selectGroups;
       },
-    []
+    [i18n]
   );
 
-  const onFilter = useCallback(
-    (_event: React.ChangeEvent<HTMLInputElement> | null, textInput: string) => {
-      return buildSelectGroups(builtInFeelTypes, customDataTypes, externalDataTypes, textInput);
-    },
-    [buildSelectGroups, customDataTypes, externalDataTypes]
-  );
+  const [filterValue, setFilterValue] = useState("");
+
+  const trimmedFilterValue = filterValue.trim();
+  const canCreateDataType =
+    !!onCreate &&
+    trimmedFilterValue.length > 0 &&
+    ![
+      ...builtInFeelTypes.map((dt) => dt.name),
+      ...customDataTypes.map((dt) => dt.feelName),
+      ...externalDataTypes.map((dt) => dt.feelName),
+    ].includes(trimmedFilterValue);
 
   return (
     <Flex
@@ -215,31 +235,65 @@ export function TypeRefSelector({
         </Button>
       )}
       <Select
-        toggleRef={toggleRef}
         className={!exists && typeRef ? "kie-dmn-editor--type-ref-selector-invalid-value" : undefined}
-        isDisabled={isDisabled}
-        variant={SelectVariant.typeahead}
-        typeAheadAriaLabel={DmnBuiltInDataType.Undefined}
-        onToggle={(_event, val) => _onToggle(val)}
-        onFilter={onFilter}
-        onSelect={(e, v) => {
+        isOpen={isOpen}
+        isScrollable
+        maxMenuHeight={maxHeight ? `${maxHeight}px` : undefined}
+        selected={typeRef ?? DmnBuiltInDataType.Undefined}
+        onOpenChange={_onToggle}
+        onSelect={(_e, v) => {
           _onToggle(false);
+          setFilterValue("");
+          if (v === CREATE_DATA_TYPE_OPTION_VALUE) {
+            onCreate?.(trimmedFilterValue);
+            return;
+          }
           onChange(v === DmnBuiltInDataType.Undefined ? undefined : (v as string));
         }}
-        selections={typeRef ?? DmnBuiltInDataType.Undefined}
-        isOpen={isOpen}
-        aria-labelledby={"Data types selector"}
-        placeholderText={i18n.dataTypes.selectDataType}
-        isCreatable={!!onCreate}
-        isCreateOptionOnTop={false}
-        onCreateOption={onCreate}
-        isGrouped={true}
-        menuAppendTo={menuAppendTo ?? document.body}
-        maxHeight={maxHeight}
-        direction={direction}
-        onWheelCapture={(e) => e.stopPropagation()} // Necessary so that Reactflow doesn't mess with this event.
+        popperProps={{
+          direction,
+          minWidth: "300px",
+          appendTo: menuAppendTo === "parent" ? "inline" : (menuAppendTo ?? document.body),
+        }}
+        onWheelCapture={(e) => e.stopPropagation()}
+        toggle={{
+          toggleRef,
+          toggleNode: (
+            <MenuToggle
+              ref={toggleRef}
+              variant="typeahead"
+              isFullWidth
+              isDisabled={isDisabled}
+              isExpanded={isOpen}
+              onClick={() => _onToggle(!isOpen)}
+            >
+              <TextInputGroup isPlain isDisabled={isDisabled}>
+                <TextInputGroupMain
+                  value={isOpen ? filterValue : (typeRef ?? DmnBuiltInDataType.Undefined)}
+                  placeholder={i18n.dataTypes.selectDataType}
+                  onClick={() => _onToggle(!isOpen)}
+                  onChange={(_e, v) => {
+                    setFilterValue(v);
+                    !isOpen && _onToggle(true);
+                  }}
+                  autoComplete="off"
+                  role="combobox"
+                  isExpanded={isOpen}
+                  aria-label={i18n.dataTypes.selectDataType}
+                />
+              </TextInputGroup>
+            </MenuToggle>
+          ),
+        }}
       >
-        {buildSelectGroups(builtInFeelTypes, customDataTypes, externalDataTypes)}
+        {buildSelectGroups(builtInFeelTypes, customDataTypes, externalDataTypes, filterValue)}
+        {canCreateDataType && (
+          <SelectList>
+            <SelectOption key="create-data-type" value={CREATE_DATA_TYPE_OPTION_VALUE}>
+              {i18n.dataTypes.createDataType(trimmedFilterValue)}
+            </SelectOption>
+          </SelectList>
+        )}
       </Select>
     </Flex>
   );

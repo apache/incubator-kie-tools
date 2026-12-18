@@ -37,6 +37,8 @@ import { Form, FormGroup } from "@patternfly/react-core/dist/js/components/Form"
 import { FormSelect, FormSelectOption } from "@patternfly/react-core/dist/js/components/FormSelect";
 import { HelpIcon } from "@patternfly/react-icons/dist/esm/icons/help-icon";
 import { Icon } from "@patternfly/react-core/dist/js/components/Icon";
+import { MenuToggle, MenuToggleElement } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { Select, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
 import { TextInput } from "@patternfly/react-core/dist/js/components/TextInput";
 import { Title } from "@patternfly/react-core/dist/js/components/Title";
 import { Tooltip } from "@patternfly/react-core/dist/js/components/Tooltip";
@@ -53,7 +55,6 @@ import { createNewDmnTypeTestScenario } from "../mutations/createNewDmnTypeTestS
 import { createNewRuleTypeTestScenario } from "../mutations/createNewRuleTypeTestScenario";
 
 import "./TestScenarioCreationPanel.css";
-import { Select, SelectOption, SelectVariant } from "@patternfly/react-core/deprecated";
 
 function TestScenarioCreationPanel() {
   const { i18n } = useTestScenarioEditorI18n();
@@ -212,15 +213,27 @@ function TestScenarioCreationPanel() {
             <>
               <FormGroup isRequired label={i18n.creationPanel.dmnGroup}>
                 <Select
-                  variant={SelectVariant.single}
                   id="dmn-select"
-                  name="dmn-select"
-                  onToggle={(_event, val) => setModelSelectOpen(val)}
+                  aria-label={"Select a model..."}
+                  onOpenChange={setModelSelectOpen}
                   isOpen={isModelSelectOpen}
-                  typeAheadAriaLabel={"Select a model..."}
-                  placeholderText={i18n.creationPanel.modelPlaceholder}
-                  maxHeight={"350px"}
-                  onSelect={(e, dmnModelPathRelativeToThisScesim) => {
+                  maxMenuHeight={"350px"}
+                  isScrollable={true}
+                  toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
+                    <MenuToggle
+                      id="dmn-select-toggle"
+                      ref={toggleRef}
+                      aria-label={"Select a model..."}
+                      onClick={() => setModelSelectOpen((isOpen) => !isOpen)}
+                      isExpanded={isModelSelectOpen}
+                      isFullWidth={true}
+                    >
+                      {selectedDmnModelPathRelativeToThisScesim
+                        ? basename(selectedDmnModelPathRelativeToThisScesim)
+                        : i18n.creationPanel.modelPlaceholder}
+                    </MenuToggle>
+                  )}
+                  onSelect={(_event, dmnModelPathRelativeToThisScesim) => {
                     if (typeof dmnModelPathRelativeToThisScesim !== "string") {
                       throw new Error(
                         `Invalid path for an included model ${JSON.stringify(dmnModelPathRelativeToThisScesim)}`
@@ -231,18 +244,24 @@ function TestScenarioCreationPanel() {
                     setSelectedDmnModelPathRelativeToThisScesim(dmnModelPathRelativeToThisScesim);
                     setModelSelectOpen(false);
                   }}
-                  selections={selectedDmnModelPathRelativeToThisScesim}
+                  selected={selectedDmnModelPathRelativeToThisScesim}
                 >
-                  {((allDmnModelNormalizedPosixRelativePaths?.length ?? 0) > 0 &&
-                    allDmnModelNormalizedPosixRelativePaths?.map((normalizedPosixPathRelativeToTheOpenFile) => (
-                      <SelectOption
-                        key={normalizedPosixPathRelativeToTheOpenFile}
-                        value={normalizedPosixPathRelativeToTheOpenFile}
-                        description={normalizedPosixPathRelativeToTheOpenFile}
-                      >
-                        {basename(normalizedPosixPathRelativeToTheOpenFile)}
+                  <SelectList>
+                    {((allDmnModelNormalizedPosixRelativePaths?.length ?? 0) > 0 &&
+                      allDmnModelNormalizedPosixRelativePaths?.map((normalizedPosixPathRelativeToTheOpenFile) => (
+                        <SelectOption
+                          key={normalizedPosixPathRelativeToTheOpenFile}
+                          value={normalizedPosixPathRelativeToTheOpenFile}
+                          description={normalizedPosixPathRelativeToTheOpenFile}
+                        >
+                          {basename(normalizedPosixPathRelativeToTheOpenFile)}
+                        </SelectOption>
+                      ))) || (
+                      <SelectOption key={"none-dmn"} isDisabled>
+                        {i18n.creationPanel.dmnNoPresent}
                       </SelectOption>
-                    ))) || [<SelectOption key={undefined} isDisabled label={i18n.creationPanel.dmnNoPresent} />]}
+                    )}
+                  </SelectList>
                 </Select>
               </FormGroup>
               <FormGroup>
