@@ -426,4 +426,259 @@ class FormatterConsequenceIfElseTest {
                 + "end\n");
         assertStable(out);
     }
+
+    // ── 19. Long control-flow condition wrapping (> lineLength) ──────────────
+
+    @Test
+    void wrapsLongBracedIfConditionAtTopLevelBooleanOperators() {
+        String out = DRLFormatter.format(rule(
+                "    if( veryLongConditionOne() && veryLongConditionTwo() && veryLongConditionThree() || veryLongConditionFour() ) {\n"
+                + "    doSomething();\n"
+                + "    }"));
+
+        assertThat(out).contains(
+                "    if ( veryLongConditionOne()\n"
+                + "        && veryLongConditionTwo()\n"
+                + "        && veryLongConditionThree()\n"
+                + "        || veryLongConditionFour() ) {\n"
+                + "      doSomething();\n"
+                + "    }\n");
+        assertThat(DRLFormatter.formatChecked(out).refused()).isFalse();
+        assertStable(out);
+    }
+
+    @Test
+    void wrapsLongUnbracedIfAndElseIfConditions() {
+        String out = DRLFormatter.format(rule(
+                "    if( veryLongConditionOne() && veryLongConditionTwo() && veryLongConditionThree() && veryLongConditionFour() )\n"
+                + "    doSomething();\n"
+                + "    else if( anotherVeryLongConditionOne() || anotherVeryLongConditionTwo() || anotherVeryLongConditionThree() )\n"
+                + "    doOther();\n"
+                + "    else\n"
+                + "    doDefault();\n"
+                + "    afterChain();"));
+
+        assertThat(out).contains(
+                "    if ( veryLongConditionOne()\n"
+                + "        && veryLongConditionTwo()\n"
+                + "        && veryLongConditionThree()\n"
+                + "        && veryLongConditionFour() )\n"
+                + "      doSomething();\n"
+                + "    else if ( anotherVeryLongConditionOne()\n"
+                + "        || anotherVeryLongConditionTwo()\n"
+                + "        || anotherVeryLongConditionThree() )\n"
+                + "      doOther();\n"
+                + "    else\n"
+                + "      doDefault();\n"
+                + "    afterChain();\n");
+        assertThat(DRLFormatter.formatChecked(out).refused()).isFalse();
+        assertStable(out);
+    }
+
+    @Test
+    void wrapsLongConditionWithAllmanNextLineBrace() {
+        String out = DRLFormatter.format(rule(
+                "    if( veryLongConditionOne() && veryLongConditionTwo() && veryLongConditionThree() && veryLongConditionFour() )\n"
+                + "    {\n"
+                + "    doSomething();\n"
+                + "    }\n"
+                + "    afterChain();"));
+
+        assertThat(out).contains(
+                "    if ( veryLongConditionOne()\n"
+                + "        && veryLongConditionTwo()\n"
+                + "        && veryLongConditionThree()\n"
+                + "        && veryLongConditionFour() )\n"
+                + "    {\n"
+                + "      doSomething();\n"
+                + "    }\n"
+                + "    afterChain();\n");
+        assertThat(DRLFormatter.formatChecked(out).refused()).isFalse();
+        assertStable(out);
+    }
+
+    @Test
+    void wrapsLongWhileForAndDoWhileConditions() {
+        String whileOut = DRLFormatter.format(rule(
+                "    while( veryLongConditionOne() && veryLongConditionTwo() && veryLongConditionThree() && veryLongConditionFour() )\n"
+                + "    step();"));
+
+        assertThat(whileOut).contains(
+                "    while ( veryLongConditionOne()\n"
+                + "        && veryLongConditionTwo()\n"
+                + "        && veryLongConditionThree()\n"
+                + "        && veryLongConditionFour() )\n"
+                + "      step();\n");
+        assertStable(whileOut);
+
+        String forOut = DRLFormatter.format(rule(
+                "    for( int i = 0; i < maxCount && veryLongConditionOne( i ) && veryLongConditionTwo( i ) && veryLongConditionThree( i ); i++ ) {\n"
+                + "    step( i );\n"
+                + "    }"));
+
+        assertThat(forOut).contains(
+                "    for ( int i = 0; i < maxCount\n"
+                + "        && veryLongConditionOne( i )\n"
+                + "        && veryLongConditionTwo( i )\n"
+                + "        && veryLongConditionThree( i ); i++ ) {\n"
+                + "      step( i );\n"
+                + "    }\n");
+        assertStable(forOut);
+
+        String doWhileOut = DRLFormatter.format(rule(
+                "    do {\n"
+                + "    iterate();\n"
+                + "    } while( veryLongConditionOne() && veryLongConditionTwo() && veryLongConditionThree() && veryLongConditionFour() );"));
+
+        assertThat(doWhileOut).contains(
+                "    do {\n"
+                + "      iterate();\n"
+                + "    } while ( veryLongConditionOne()\n"
+                + "        && veryLongConditionTwo()\n"
+                + "        && veryLongConditionThree()\n"
+                + "        && veryLongConditionFour() );\n");
+        assertStable(doWhileOut);
+    }
+
+    @Test
+    void wrapsLongSwitchCatchAndSynchronizedHeaders() {
+        String switchOut = DRLFormatter.format(rule(
+                "    switch( $o.computeRoutingKey( veryLongArgumentOne, veryLongArgumentTwo, veryLongArgumentThree, veryLongArgumentFour ) ) {\n"
+                + "    case 1:\n"
+                + "    ship( $o );\n"
+                + "    break;\n"
+                + "    }"));
+
+        assertThat(switchOut).contains(
+                "    switch ( $o.computeRoutingKey(\n"
+                + "      veryLongArgumentOne,\n"
+                + "      veryLongArgumentTwo,\n"
+                + "      veryLongArgumentThree,\n"
+                + "      veryLongArgumentFour\n"
+                + "    ) ) {\n"
+                + "      case 1:\n"
+                + "        ship( $o );\n"
+                + "        break;\n"
+                + "    }\n");
+        assertStable(switchOut);
+
+        String catchOut = DRLFormatter.format(rule(
+                "    try {\n"
+                + "    work();\n"
+                + "    } catch( VeryLongFirstCustomExceptionType | VeryLongSecondCustomExceptionType | VeryLongThirdCustomExceptionType e ) {\n"
+                + "    recover( e );\n"
+                + "    }"));
+
+        assertThat(catchOut).contains(
+                "    try {\n"
+                + "      work();\n"
+                + "    } catch ( VeryLongFirstCustomExceptionType | VeryLongSecondCustomExceptionType | VeryLongThirdCustomExceptionType e ) {\n"
+                + "      recover( e );\n"
+                + "    }\n");
+        assertStable(catchOut);
+
+        String syncOut = DRLFormatter.format(rule(
+                "    synchronized( $o.resolveLockTarget( veryLongArgumentOne, veryLongArgumentTwo, veryLongArgumentThree, veryLongArgumentFour ) ) {\n"
+                + "    work();\n"
+                + "    }"));
+
+        assertThat(syncOut).contains(
+                "    synchronized ( $o.resolveLockTarget(\n"
+                + "      veryLongArgumentOne,\n"
+                + "      veryLongArgumentTwo,\n"
+                + "      veryLongArgumentThree,\n"
+                + "      veryLongArgumentFour\n"
+                + "    ) ) {\n"
+                + "      work();\n"
+                + "    }\n");
+        assertStable(syncOut);
+    }
+
+    @Test
+    void preservesInnerCallWrappingInsideWrappedCondition() {
+        String out = DRLFormatter.format(rule(
+                "    if( $o.isActive() && $o.hasMatchingItems( veryLongArgumentOne, veryLongArgumentTwo, veryLongArgumentThree, veryLongArgumentFour ) ) {\n"
+                + "    doSomething();\n"
+                + "    }"));
+
+        assertThat(out).contains(
+                "    if ( $o.isActive()\n"
+                + "        && $o.hasMatchingItems(\n"
+                + "          veryLongArgumentOne,\n"
+                + "          veryLongArgumentTwo,\n"
+                + "          veryLongArgumentThree,\n"
+                + "          veryLongArgumentFour\n"
+                + "        ) ) {\n"
+                + "      doSomething();\n"
+                + "    }\n");
+        assertThat(DRLFormatter.formatChecked(out).refused()).isFalse();
+        assertStable(out);
+    }
+
+    @Test
+    void fallbackWhenNoTopLevelBooleanOperatorKeepsClosingParenOnLastLineAndWrapsInnerCall() {
+        String braced = DRLFormatter.format(rule(
+                "    if( $o.hasMatchingItems( veryLongArgumentOne, veryLongArgumentTwo, veryLongArgumentThree, veryLongArgumentFour ) ) {\n"
+                + "    doSomething();\n"
+                + "    }"));
+
+        assertThat(braced).contains(
+                "    if ( $o.hasMatchingItems(\n"
+                + "      veryLongArgumentOne,\n"
+                + "      veryLongArgumentTwo,\n"
+                + "      veryLongArgumentThree,\n"
+                + "      veryLongArgumentFour\n"
+                + "    ) ) {\n"
+                + "      doSomething();\n"
+                + "    }\n");
+        assertStable(braced);
+
+        String unbraced = DRLFormatter.format(rule(
+                "    if( $o.hasMatchingItems( veryLongArgumentOne, veryLongArgumentTwo, veryLongArgumentThree, veryLongArgumentFour ) )\n"
+                + "    doSomething();"));
+
+        assertThat(unbraced).contains(
+                "    if ( $o.hasMatchingItems(\n"
+                + "      veryLongArgumentOne,\n"
+                + "      veryLongArgumentTwo,\n"
+                + "      veryLongArgumentThree,\n"
+                + "      veryLongArgumentFour\n"
+                + "    ) )\n"
+                + "      doSomething();\n");
+        assertStable(unbraced);
+    }
+
+    @Test
+    void onlyBreaksTopLevelBooleanOperatorsAndRespectsParenPaddingOption() {
+        String nestedGroup = DRLFormatter.format(rule(
+                "    if( ( $o.isActive() || $o.isPending() ) && veryLongConditionTwo() && veryLongConditionThree() && veryLongConditionFour() ) {\n"
+                + "    doSomething();\n"
+                + "    }"));
+
+        assertThat(nestedGroup).contains(
+                "    if ( ( $o.isActive() || $o.isPending() )\n"
+                + "        && veryLongConditionTwo()\n"
+                + "        && veryLongConditionThree()\n"
+                + "        && veryLongConditionFour() ) {\n"
+                + "      doSomething();\n"
+                + "    }\n");
+        assertStable(nestedGroup);
+
+        FormatterOptions tightParens = new FormatterOptions(
+                2, true, 110, FormatterOptions.LineEndings.PRESERVE, false, false, true, true,
+                FormatterOptions.HeaderMetadata.INDENTED);
+        String tightOut = DRLFormatter.format(rule(
+                "    if (veryLongConditionOne() && veryLongConditionTwo() && veryLongConditionThree() && veryLongConditionFour()) {\n"
+                + "    doSomething();\n"
+                + "    }"), tightParens);
+
+        assertThat(tightOut).contains(
+                "    if (veryLongConditionOne()\n"
+                + "        && veryLongConditionTwo()\n"
+                + "        && veryLongConditionThree()\n"
+                + "        && veryLongConditionFour()) {\n"
+                + "      doSomething();\n"
+                + "    }\n");
+        assertThat(DRLFormatter.format(tightOut, tightParens)).isEqualTo(tightOut);
+    }
 }
