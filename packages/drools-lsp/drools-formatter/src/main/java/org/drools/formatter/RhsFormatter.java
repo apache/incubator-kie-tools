@@ -46,8 +46,9 @@ import org.drools.drl.parser.antlr4.DRL10Parser;
  *       Marked groups get one argument per line with the closing {@code )}
  *       on its own line at the same indent as the opening. Control-flow headers
  *       keep their first operand after {@code (} and their closing {@code )} on
- *       the last line, breaking before top-level {@code &&}/{@code ||} at two
- *       indent levels while still wrapping long inner calls as calls.</li>
+ *       the last line, breaking before top-level {@code &&}/{@code ||} (and
+ *       top-level {@code |} in {@code catch} headers) at two indent levels
+ *       while still wrapping long inner calls as calls.</li>
  *   <li>{@code emitRhsStatementInBlock} tracks control-flow headers ({@code if}/
  *       {@code else if}/{@code else}, {@code for}, {@code while}, {@code do},
  *       {@code switch}, {@code try}/{@code catch}/{@code finally},
@@ -700,10 +701,11 @@ final class RhsFormatter {
    * {@code for}, {@code switch}, {@code catch}, {@code synchronized}, or
    * {@code } while (...);}), the outer condition {@code ( ... )} never breaks
    * immediately after {@code (} and keeps its closing {@code )} on the last
-   * line of the condition. Top-level {@code &&} and {@code ||} operators break
-   * onto continuation lines indented two levels deeper than the header. Any
-   * nested method or constructor call inside the condition that still exceeds
-   * the line limit wraps using the standard call rules.
+   * line of the condition. Top-level {@code &&} and {@code ||} operators (and
+   * top-level {@code |} inside {@code catch} headers) break onto continuation
+   * lines indented two levels deeper than the header. Any nested method or
+   * constructor call inside the condition that still exceeds the line limit
+   * wraps using the standard call rules.
    *
    * <p>For all other statements (and for inner calls inside a condition), every
    * {@code "("} marked by {@link #rhsMarkExpanded} breaks after {@code "("},
@@ -978,11 +980,14 @@ final class RhsFormatter {
 
   /**
    * Returns {@code true} if {@code toks.get(idx)} is a top-level {@code &&} or
-   * {@code ||} operator inside the control-flow condition opened at {@code condOpenIdx}.
+   * {@code ||} operator inside the control-flow condition opened at {@code condOpenIdx},
+   * or a top-level {@code |} union separator inside a {@code catch (...)} header.
    */
   private boolean isControlBreak(List<String> toks, int idx, int condOpenIdx) {
     String t = toks.get(idx);
-    if (!"&&".equals(t) && !"||".equals(t)) return false;
+    boolean isBreakOp = "&&".equals(t) || "||".equals(t)
+        || ("|".equals(t) && condOpenIdx > 0 && "catch".equals(toks.get(condOpenIdx - 1)));
+    if (!isBreakOp) return false;
     return rhsFindEnclosingOpen(toks, idx) == condOpenIdx;
   }
 

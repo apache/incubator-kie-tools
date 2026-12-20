@@ -572,10 +572,28 @@ class FormatterConsequenceIfElseTest {
         assertThat(catchOut).contains(
                 "    try {\n"
                 + "      work();\n"
-                + "    } catch ( VeryLongFirstCustomExceptionType | VeryLongSecondCustomExceptionType | VeryLongThirdCustomExceptionType e ) {\n"
+                + "    } catch ( VeryLongFirstCustomExceptionType\n"
+                + "        | VeryLongSecondCustomExceptionType\n"
+                + "        | VeryLongThirdCustomExceptionType e ) {\n"
                 + "      recover( e );\n"
                 + "    }\n");
+        assertThat(DRLFormatter.formatChecked(catchOut).refused()).isFalse();
         assertStable(catchOut);
+
+        String singleCatchOut = DRLFormatter.format(rule(
+                "    try {\n"
+                + "    work();\n"
+                + "    } catch( VeryLongPackageNameForAnException.VeryLongSingleCustomExceptionClassNameThatExceedsTheLineLengthLimit e ) {\n"
+                + "    recover( e );\n"
+                + "    }"));
+
+        assertThat(singleCatchOut).contains(
+                "    try {\n"
+                + "      work();\n"
+                + "    } catch ( VeryLongPackageNameForAnException.VeryLongSingleCustomExceptionClassNameThatExceedsTheLineLengthLimit e ) {\n"
+                + "      recover( e );\n"
+                + "    }\n");
+        assertStable(singleCatchOut);
 
         String syncOut = DRLFormatter.format(rule(
                 "    synchronized( $o.resolveLockTarget( veryLongArgumentOne, veryLongArgumentTwo, veryLongArgumentThree, veryLongArgumentFour ) ) {\n"
