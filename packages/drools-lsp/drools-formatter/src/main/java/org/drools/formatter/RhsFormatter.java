@@ -712,13 +712,29 @@ final class RhsFormatter {
    * puts each comma-separated arg on its own line, and puts {@code ")"} on its
    * own line aligned with the {@code "("}.
    */
-  private void rhsEmitExpanded(List<String> toks) {
-    int condOpenIdx = findControlParenOpen(toks);
-    int condCloseIdx = condOpenIdx >= 0 ? rhsFindMatchingClose(toks, condOpenIdx) : -1;
-    boolean[] expanded = rhsMarkExpanded(toks, condOpenIdx, condCloseIdx);
+  private void rhsEmitExpanded(List<String> origToks) {
+    int condOpenIdx = findControlParenOpen(origToks);
+    int condCloseIdx = condOpenIdx >= 0 ? rhsFindMatchingClose(origToks, condOpenIdx) : -1;
+    if (condCloseIdx < 0) {
+      condOpenIdx = -1;
+    }
+
+    boolean isCatchHeader = condOpenIdx > 0 && "catch".equals(origToks.get(condOpenIdx - 1));
+    boolean wrapControlHeader = condOpenIdx >= 0
+        && headerExceedsLineLength(origToks, condCloseIdx);
+    List<String> toks = wrapControlHeader
+        ? splitControlHeaderOperators(origToks, condOpenIdx, condCloseIdx, isCatchHeader)
+        : origToks;
+    if (wrapControlHeader) {
+      condCloseIdx = rhsFindMatchingClose(toks, condOpenIdx);
+    }
+
+    boolean[] condGroupBreak = new boolean[toks.size()];
+    boolean[] expanded = rhsMarkExpanded(
+        toks, condOpenIdx, condCloseIdx, wrapControlHeader, isCatchHeader, condGroupBreak);
 
     int rhsDepth = 0;
-    boolean inCondContinuation = false;
+    int condContIndent = 0;
     StringBuilder currentLine = new StringBuilder();
     String prev = "";
 
@@ -728,20 +744,23 @@ final class RhsFormatter {
       boolean isClose = tok.equals(")") || tok.equals("}");
       boolean isComma = tok.equals(",");
 
-      if (condOpenIdx >= 0 && ti > condOpenIdx && ti < condCloseIdx
-          && isControlBreak(toks, ti, condOpenIdx)) {
+      if (wrapControlHeader && ti > condOpenIdx && ti < condCloseIdx
+          && isControlBreak(toks, ti, condGroupBreak, condOpenIdx, isCatchHeader)) {
         String text = currentLine.toString().stripTrailing();
         if (!text.isEmpty()) {
-          int offset = (inCondContinuation ? 2 : 0) + rhsDepth;
+          int offset = rhsLineOffset(condContIndent, rhsDepth, true);
           e.emit(e.indent() + e.options.indentUnit().repeat(offset) + text);
           e.newline();
           currentLine.setLength(0);
         }
-        inCondContinuation = true;
+        int enc = rhsFindEnclosingOpen(toks, ti);
+        condContIndent = controlBreakIndent(toks, enc, condGroupBreak, condOpenIdx);
         currentLine.append(tok);
         prev = tok;
         continue;
       }
+
+      boolean inCond = wrapControlHeader && (condContIndent > 0 || ti <= condCloseIdx);
 
       if (isClose) {
         if (condOpenIdx < 0) {
@@ -753,13 +772,16 @@ final class RhsFormatter {
           if (condOpenIdx >= 0) {
             rhsDepth = Math.max(0, rhsDepth - 1);
           }
-          int flushOffset = (inCondContinuation ? 2 : 0) + rhsDepth + 1;
+          int flushOffset = rhsLineOffset(condContIndent, rhsDepth + 1, inCond);
           // Flush any pending content
           String text = currentLine.toString().stripTrailing();
           if (!text.isEmpty()) {
             e.emit(e.indent() + e.options.indentUnit().repeat(flushOffset) + text);
             e.newline();
             currentLine.setLength(0);
+            if (ti >= condCloseIdx) {
+              condContIndent = 0;
+            }
           }
           // ")" at the same depth as the "("
           currentLine.append(tok);
@@ -775,11 +797,14 @@ final class RhsFormatter {
         }
         currentLine.append(tok);
         if (expanded[ti]) {
-          int offset = (inCondContinuation ? 2 : 0) + rhsDepth;
+          int offset = rhsLineOffset(condContIndent, rhsDepth, inCond);
           // Break after "(": emit current line, continue on next
           e.emit(e.indent() + e.options.indentUnit().repeat(offset) + currentLine.toString().stripTrailing());
           e.newline();
           currentLine.setLength(0);
+          if (ti >= condCloseIdx) {
+            condContIndent = 0;
+          }
           if (condOpenIdx >= 0) {
             rhsDepth++;
           }
@@ -792,10 +817,13 @@ final class RhsFormatter {
         // If the enclosing paren group is expanded, break after ","
         int enclosingOpen = rhsFindEnclosingOpen(toks, ti);
         if (enclosingOpen >= 0 && expanded[enclosingOpen]) {
-          int offset = (inCondContinuation ? 2 : 0) + rhsDepth;
+          int offset = rhsLineOffset(condContIndent, rhsDepth, inCond);
           e.emit(e.indent() + e.options.indentUnit().repeat(offset) + currentLine.toString().stripTrailing());
           e.newline();
           currentLine.setLength(0);
+          if (ti >= condCloseIdx) {
+            condContIndent = 0;
+          }
         }
       } else {
         if (!prev.isEmpty() && currentLine.length() > 0 && e.spacing.rhsNeedsSpace(prev, tok)) {
@@ -808,46 +836,135 @@ final class RhsFormatter {
     // Flush remainder
     String remaining = currentLine.toString().stripTrailing();
     if (!remaining.isEmpty()) {
-      int offset = (inCondContinuation ? 2 : 0) + rhsDepth;
+      boolean inCond = wrapControlHeader && condContIndent > 0;
+      int offset = rhsLineOffset(condContIndent, rhsDepth, inCond);
       e.emit(e.indent() + e.options.indentUnit().repeat(offset) + remaining);
       e.newline();
     }
   }
 
+  private int rhsLineOffset(int condContIndent, int callDepth, boolean inCondition) {
+    if (!inCondition) {
+      return callDepth;
+    }
+    if (callDepth == 0) {
+      return condContIndent;
+    }
+    return (condContIndent == 0 ? 1 : condContIndent) + callDepth;
+  }
+
+  private boolean headerExceedsLineLength(List<String> toks, int condCloseIdx) {
+    int headerEnd = condCloseIdx;
+    if (condCloseIdx + 1 < toks.size()) {
+      String next = toks.get(condCloseIdx + 1);
+      if ("{".equals(next) || ";".equals(next)) {
+        headerEnd = condCloseIdx + 1;
+      }
+    }
+    String compactHeader = rhsBuildCompact(toks.subList(0, headerEnd + 1));
+    return e.indent().length() + compactHeader.length() > e.options.lineLength();
+  }
+
+  private List<String> splitControlHeaderOperators(
+      List<String> toks, int condOpenIdx, int condCloseIdx, boolean isCatchHeader) {
+    List<String> out = new ArrayList<>(toks.size());
+    for (int i = 0; i < toks.size(); i++) {
+      String tok = toks.get(i);
+      if (i <= condOpenIdx || i >= condCloseIdx
+          || tok.startsWith("\"") || tok.startsWith("'")) {
+        out.add(tok);
+        continue;
+      }
+      splitOperatorChunks(tok, isCatchHeader, out);
+    }
+    return out;
+  }
+
+  private static void splitOperatorChunks(String tok, boolean isCatchHeader, List<String> out) {
+    int start = 0;
+    int len = tok.length();
+    for (int p = 0; p < len; ) {
+      if ((tok.startsWith("&&", p) || tok.startsWith("||", p))) {
+        if (p > start) {
+          out.add(tok.substring(start, p));
+        }
+        out.add(tok.substring(p, p + 2));
+        p += 2;
+        start = p;
+      } else if (isCatchHeader && tok.charAt(p) == '|') {
+        if (p > start) {
+          out.add(tok.substring(start, p));
+        }
+        out.add("|");
+        p++;
+        start = p;
+      } else {
+        p++;
+      }
+    }
+    if (start < len) {
+      out.add(tok.substring(start));
+    }
+  }
+
   /**
-   * Mark which opening parens need expansion. Process from innermost out:
-   * a "(" needs expansion if placing its compact content on one line
-   * would exceed options.lineLength(). Once an inner group is expanded,
-   * re-check outer groups since the expansion changes line structure.
+   * Mark which opening parens need expansion. For a control-flow header that
+   * exceeds {@code options.lineLength()}, first mark the condition and any
+   * overflowing parenthesized boolean groups in {@code condGroupBreak}, then
+   * mark overflowing inner calls (and post-condition blocks) in {@code expanded}.
    */
-  private boolean[] rhsMarkExpanded(List<String> toks, int condOpenIdx, int condCloseIdx) {
+  private boolean[] rhsMarkExpanded(
+      List<String> toks,
+      int condOpenIdx,
+      int condCloseIdx,
+      boolean wrapControlHeader,
+      boolean isCatchHeader,
+      boolean[] condGroupBreak) {
     boolean[] expanded = new boolean[toks.size()];
 
-    // Simple approach: build the full compact line for the entire statement.
-    // If it exceeds the limit, find the outermost "(" that has commas or
-    // nested content and mark it for expansion. Repeat until all lines fit.
-    //
-    // Simpler: just check each "(" — if the compact text from the line start
-    // (considering already-expanded groups) through the matching ")" exceeds
-    // the limit, expand it.
+    if (wrapControlHeader) {
+      if (!hasDirectTernary(toks, condOpenIdx, condCloseIdx)) {
+        condGroupBreak[condOpenIdx] = true;
+      }
+      for (int i = condOpenIdx + 1; i < condCloseIdx; i++) {
+        if (!toks.get(i).equals("(") || isCallOpenParen(toks, i)) continue;
+        int matchClose = rhsFindMatchingClose(toks, i);
+        if (matchClose <= i + 1) continue;
+        int enc = rhsFindEnclosingOpen(toks, i);
+        if (enc < 0 || !condGroupBreak[enc]) continue;
+        if (!hasDirectBreakableOperator(toks, i, matchClose, isCatchHeader)
+            || hasDirectTernary(toks, i, matchClose)) {
+          continue;
+        }
+        int lineLen = simulateLineLength(
+            toks, expanded, condGroupBreak, i, matchClose,
+            condOpenIdx, condCloseIdx, wrapControlHeader, isCatchHeader);
+        if (lineLen > e.options.lineLength()) {
+          condGroupBreak[i] = true;
+        }
+      }
+    }
+
     boolean changed = true;
     while (changed) {
       changed = false;
       for (int i = 0; i < toks.size(); i++) {
         if (!toks.get(i).equals("(") && !toks.get(i).equals("{")) continue;
-        if (expanded[i]) continue;
+        if (expanded[i] || condGroupBreak[i]) continue;
         if (i == condOpenIdx) continue;
 
         int matchClose = rhsFindMatchingClose(toks, i);
         if (matchClose <= i + 1) continue;
 
-        if (condOpenIdx >= 0 && i > condOpenIdx && i < condCloseIdx
-            && toks.get(i).equals("(") && !isCallOpenParen(toks, i)) {
-          continue;
+        if (condOpenIdx >= 0 && i > condOpenIdx && i < condCloseIdx) {
+          if (!wrapControlHeader) continue;
+          if (toks.get(i).equals("(") && !isCallOpenParen(toks, i)) continue;
         }
 
         // Simulate rendering to find the line length at this "("
-        int lineLen = simulateLineLength(toks, expanded, i, matchClose, condOpenIdx, condCloseIdx);
+        int lineLen = simulateLineLength(
+            toks, expanded, condGroupBreak, i, matchClose,
+            condOpenIdx, condCloseIdx, wrapControlHeader, isCatchHeader);
 
         if (lineLen > e.options.lineLength()) {
           expanded[i] = true;
@@ -861,10 +978,18 @@ final class RhsFormatter {
   /**
    * Simulate rendering to compute the line length that would result
    * from the "(" at openIdx through its matching ")".
-   * Accounts for already-expanded groups and top-level condition breaks.
+   * Accounts for already-expanded groups and condition breaks.
    */
   private int simulateLineLength(
-      List<String> toks, boolean[] expanded, int openIdx, int closeIdx, int condOpenIdx, int condCloseIdx) {
+      List<String> toks,
+      boolean[] expanded,
+      boolean[] condGroupBreak,
+      int openIdx,
+      int closeIdx,
+      int condOpenIdx,
+      int condCloseIdx,
+      boolean wrapControlHeader,
+      boolean isCatchHeader) {
     // Find where the current line starts (after the last expansion or condition break)
     int lineStart = 0;
     for (int j = openIdx - 1; j >= 0; j--) {
@@ -886,23 +1011,23 @@ final class RhsFormatter {
           break;
         }
       }
-      if (condOpenIdx >= 0 && j > condOpenIdx && j < condCloseIdx
-          && isControlBreak(toks, j, condOpenIdx)) {
+      if (wrapControlHeader && j > condOpenIdx && j < condCloseIdx
+          && isControlBreak(toks, j, condGroupBreak, condOpenIdx, isCatchHeader)) {
         lineStart = j;
         break;
       }
     }
 
     // Compute the depth (indent level) at lineStart
-    int lineDepth = 0;
+    int callDepth = 0;
     if (condOpenIdx >= 0) {
       for (int j = 0; j < lineStart; j++) {
         if ((toks.get(j).equals("(") || toks.get(j).equals("{")) && expanded[j]) {
-          lineDepth++;
+          callDepth++;
         } else if (toks.get(j).equals(")") || toks.get(j).equals("}")) {
           int matchOpen = rhsFindMatchingOpen(toks, j);
           if (matchOpen >= 0 && expanded[matchOpen]) {
-            lineDepth = Math.max(0, lineDepth - 1);
+            callDepth = Math.max(0, callDepth - 1);
           }
         }
       }
@@ -910,18 +1035,21 @@ final class RhsFormatter {
           && (toks.get(lineStart).equals(")") || toks.get(lineStart).equals("}"))) {
         int matchOpen = rhsFindMatchingOpen(toks, lineStart);
         if (matchOpen >= 0 && expanded[matchOpen]) {
-          lineDepth = Math.max(0, lineDepth - 1);
+          callDepth = Math.max(0, callDepth - 1);
         }
-      }
-      if (hasControlBreakUpTo(toks, lineStart, condOpenIdx, condCloseIdx)) {
-        lineDepth += 2;
       }
     } else {
       for (int j = 0; j < lineStart; j++) {
-        if (toks.get(j).equals("(") || toks.get(j).equals("{")) lineDepth++;
-        if (toks.get(j).equals(")") || toks.get(j).equals("}")) lineDepth = Math.max(0, lineDepth - 1);
+        if (toks.get(j).equals("(") || toks.get(j).equals("{")) callDepth++;
+        if (toks.get(j).equals(")") || toks.get(j).equals("}")) callDepth = Math.max(0, callDepth - 1);
       }
     }
+
+    int condContIndent = wrapControlHeader
+        ? findActiveCondContIndent(toks, lineStart, condGroupBreak, condOpenIdx, condCloseIdx, isCatchHeader)
+        : 0;
+    boolean inCond = wrapControlHeader && (condContIndent > 0 || lineStart <= condCloseIdx);
+    int lineDepth = rhsLineOffset(condContIndent, callDepth, inCond);
 
     // Build the compact text from lineStart through closeIdx,
     // plus any trailing tokens that would remain on the same line
@@ -930,7 +1058,7 @@ final class RhsFormatter {
     for (int j = closeIdx + 1; j < toks.size(); j++) {
       String t = toks.get(j);
       if (t.equals(")") || t.equals("}") || t.equals(";")
-          || (condOpenIdx >= 0 && t.equals("{") && j == toks.size() - 1)) {
+          || (condOpenIdx >= 0 && t.equals("{") && j == condCloseIdx + 1)) {
         lineEnd = j;
       } else {
         break;
@@ -959,45 +1087,81 @@ final class RhsFormatter {
    * otherwise returns {@code -1}.
    */
   private int findControlParenOpen(List<String> toks) {
-    int i = 0;
-    while (i < toks.size() && toks.get(i).equals("}")) {
-      i++;
-    }
-    if (i >= toks.size()) return -1;
-    String kw = toks.get(i);
-    int openIdx;
-    if ("else".equals(kw)) {
-      if (i + 1 >= toks.size() || !"if".equals(toks.get(i + 1))) return -1;
-      openIdx = i + 2;
-    } else if ("if".equals(kw) || "while".equals(kw) || "for".equals(kw)
-        || "switch".equals(kw) || "catch".equals(kw) || "synchronized".equals(kw)) {
-      openIdx = i + 1;
-    } else {
+    Kind kind = headerKind(toks);
+    if (kind != Kind.IF && kind != Kind.WHILE && kind != Kind.FOR
+        && kind != Kind.SWITCH && kind != Kind.CATCH && kind != Kind.SYNCHRONIZED) {
       return -1;
     }
-    return (openIdx < toks.size() && "(".equals(toks.get(openIdx))) ? openIdx : -1;
+    int openIdx = toks.indexOf("(");
+    return openIdx > 0 ? openIdx : -1;
+  }
+
+  private boolean isBreakableOperator(String tok, boolean isCatchHeader) {
+    return "&&".equals(tok) || "||".equals(tok) || (isCatchHeader && "|".equals(tok));
   }
 
   /**
-   * Returns {@code true} if {@code toks.get(idx)} is a top-level {@code &&} or
-   * {@code ||} operator inside the control-flow condition opened at {@code condOpenIdx},
-   * or a top-level {@code |} union separator inside a {@code catch (...)} header.
+   * Returns {@code true} if {@code toks.get(idx)} is a breakable operator
+   * ({@code &&}, {@code ||}, or {@code |} in {@code catch}) directly enclosed
+   * by a breaking control-condition group.
    */
-  private boolean isControlBreak(List<String> toks, int idx, int condOpenIdx) {
-    String t = toks.get(idx);
-    boolean isBreakOp = "&&".equals(t) || "||".equals(t)
-        || ("|".equals(t) && condOpenIdx > 0 && "catch".equals(toks.get(condOpenIdx - 1)));
-    if (!isBreakOp) return false;
-    return rhsFindEnclosingOpen(toks, idx) == condOpenIdx;
+  private boolean isControlBreak(
+      List<String> toks, int idx, boolean[] condGroupBreak, int condOpenIdx, boolean isCatchHeader) {
+    if (!isBreakableOperator(toks.get(idx), isCatchHeader)) return false;
+    int enc = rhsFindEnclosingOpen(toks, idx);
+    return enc >= condOpenIdx && enc < condGroupBreak.length && condGroupBreak[enc];
   }
 
-  private boolean hasControlBreakUpTo(
-      List<String> toks, int limitIdx, int condOpenIdx, int condCloseIdx) {
-    int end = Math.min(limitIdx, condCloseIdx - 1);
-    for (int i = condOpenIdx + 1; i <= end; i++) {
-      if (isControlBreak(toks, i, condOpenIdx)) return true;
+  private boolean hasDirectBreakableOperator(
+      List<String> toks, int openIdx, int closeIdx, boolean isCatchHeader) {
+    for (int i = openIdx + 1; i < closeIdx; i++) {
+      if (isBreakableOperator(toks.get(i), isCatchHeader)
+          && rhsFindEnclosingOpen(toks, i) == openIdx) {
+        return true;
+      }
     }
     return false;
+  }
+
+  private boolean hasDirectTernary(List<String> toks, int openIdx, int closeIdx) {
+    for (int i = openIdx + 1; i < closeIdx; i++) {
+      String t = toks.get(i);
+      if (!t.startsWith("\"") && !t.startsWith("'") && t.contains("?")
+          && rhsFindEnclosingOpen(toks, i) == openIdx) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private int controlBreakIndent(
+      List<String> toks, int encOpenIdx, boolean[] condGroupBreak, int condOpenIdx) {
+    int groupDepth = 0;
+    for (int p = encOpenIdx; p != condOpenIdx && p >= 0; p = rhsFindEnclosingOpen(toks, p)) {
+      if (p < condGroupBreak.length && condGroupBreak[p]) {
+        groupDepth++;
+      }
+    }
+    return 2 + groupDepth;
+  }
+
+  private int findActiveCondContIndent(
+      List<String> toks,
+      int lineStart,
+      boolean[] condGroupBreak,
+      int condOpenIdx,
+      int condCloseIdx,
+      boolean isCatchHeader) {
+    if (lineStart > condCloseIdx) {
+      return 0;
+    }
+    for (int j = Math.min(lineStart, condCloseIdx - 1); j > condOpenIdx; j--) {
+      if (isControlBreak(toks, j, condGroupBreak, condOpenIdx, isCatchHeader)) {
+        int enc = rhsFindEnclosingOpen(toks, j);
+        return controlBreakIndent(toks, enc, condGroupBreak, condOpenIdx);
+      }
+    }
+    return 0;
   }
 
   /**
@@ -1009,7 +1173,10 @@ final class RhsFormatter {
     String left = toks.get(openIdx - 1);
     if (left.isEmpty() || TokenSpacing.isControlKeyword(left)) return false;
     char lc = left.charAt(left.length() - 1);
-    return Character.isLetterOrDigit(lc) || lc == '_' || lc == '$' || lc == '>';
+    if (Character.isLetterOrDigit(lc) || lc == '_' || lc == '$') {
+      return true;
+    }
+    return lc == '>' && left.chars().anyMatch(Character::isLetterOrDigit);
   }
 
   /**
@@ -1047,14 +1214,14 @@ final class RhsFormatter {
   }
 
   /**
-   * Find the enclosing (immediately surrounding) open paren for position idx.
+   * Find the enclosing (immediately surrounding) open delimiter for position idx.
    */
   private int rhsFindEnclosingOpen(List<String> toks, int idx) {
     int depth = 0;
     for (int i = idx - 1; i >= 0; i--) {
       String t = toks.get(i);
-      if (t.equals(")") || t.equals("}")) depth++;
-      else if (t.equals("(") || t.equals("{")) {
+      if (t.equals(")") || t.equals("}") || t.equals("]")) depth++;
+      else if (t.equals("(") || t.equals("{") || t.equals("[")) {
         if (depth == 0) return i;
         depth--;
       }
