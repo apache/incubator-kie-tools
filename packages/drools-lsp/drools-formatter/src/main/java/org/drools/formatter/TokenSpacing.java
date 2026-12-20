@@ -31,6 +31,10 @@ final class TokenSpacing {
       "if", "for", "while", "switch", "catch", "synchronized", "return", "throw", "assert"
   );
 
+  static boolean isControlKeyword(String token) {
+    return RHS_CONTROL_KEYWORDS.contains(token);
+  }
+
   private final FormatterOptions options;
 
   TokenSpacing(FormatterOptions options) {
