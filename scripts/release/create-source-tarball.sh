@@ -128,8 +128,8 @@ done
 # LICENSE: incubator-kie's file followed by incubator-kie-tools' third-party sections (paths prefixed per repository).
 prefix_license_paths() {
     awk -v prefix="$1/" '
-        /^for [A-Za-z0-9_.-]+\/.*\.[A-Za-z0-9]+$/ { sub(/^for /, "for " prefix); print; next }
-        /^    [A-Za-z0-9_.-]+\/.*\.[A-Za-z0-9]+$/   { sub(/^    /, "    " prefix); print; next }
+        /^for [A-Za-z0-9_.-]+\/.*(\.[A-Za-z0-9]+|\/\*)$/ { sub(/^for /, "for " prefix); print; next }
+        /^    [A-Za-z0-9_.-]+\/.*(\.[A-Za-z0-9]+|\/\*)$/   { sub(/^    /, "    " prefix); print; next }
         { print }'
 }
 first_tools_section=$(awk '/END OF TERMS AND CONDITIONS/ {e=1} e && /^for / {print NR; exit}' "$TOOLS_DIR/LICENSE")
