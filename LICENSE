@@ -442,6 +442,7 @@ for packages/kie-sandbox-fs/karma.conf.js
     packages/kie-sandbox-fs/src/superblocktxt.js
     packages/kie-sandbox-fs/tests/CacheFS.spec.js
     packages/kie-sandbox-fs/tests/__fixtures__/tree.txt.js
+    packages/kie-sandbox-fs/tests/__fixtures__/test-folder/*
     packages/kie-sandbox-fs/tests/fs.promises.spec.js
     packages/kie-sandbox-fs/tests/fs.spec.js
     packages/kie-sandbox-fs/tests/hotswap-backends-1.spec.js
