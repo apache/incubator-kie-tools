@@ -185,7 +185,7 @@
               TODO: remove as a part of: https://github.com/apache/incubator-kie-issues/issues/1371
             -->
             <pluginIssues
-            >${session.executionRootDirectory}/node_modules/@kie-tools/maven-base/not-reproducible-plugins.properties</pluginIssues>
+            >${session.executionRootDirectory}/not-reproducible-plugins.properties</pluginIssues>
           </configuration>
         </plugin>
         <plugin>
