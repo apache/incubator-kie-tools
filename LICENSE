@@ -426,10 +426,65 @@ specification may claim compliance or conformance with the specification only if
 the testing suites.
 
 -------------------------------------------------
-for packages/kie-sandbox-fs/src/DefaultBackend.js
+for packages/kie-sandbox-fs/karma.conf.js
+    packages/kie-sandbox-fs/src/CacheFS.js
+    packages/kie-sandbox-fs/src/DefaultBackend.js
+    packages/kie-sandbox-fs/src/IdbBackend.js
+    packages/kie-sandbox-fs/src/Mutex.js
+    packages/kie-sandbox-fs/src/Mutex2.js
+    packages/kie-sandbox-fs/src/PromisifiedFS.js
+    packages/kie-sandbox-fs/src/Stat.js
+    packages/kie-sandbox-fs/src/clock.js
+    packages/kie-sandbox-fs/src/errors.js
+    packages/kie-sandbox-fs/src/index.d.ts
+    packages/kie-sandbox-fs/src/index.js
+    packages/kie-sandbox-fs/src/path.js
+    packages/kie-sandbox-fs/src/superblocktxt.js
+    packages/kie-sandbox-fs/tests/CacheFS.spec.js
+    packages/kie-sandbox-fs/tests/__fixtures__/tree.txt.js
+    packages/kie-sandbox-fs/tests/fs.promises.spec.js
+    packages/kie-sandbox-fs/tests/fs.spec.js
+    packages/kie-sandbox-fs/tests/hotswap-backends-1.spec.js
+    packages/kie-sandbox-fs/tests/hotswap-backends-2.spec.js
+    packages/kie-sandbox-fs/tests/hotswap-backends-3.spec.js
+    packages/kie-sandbox-fs/tests/hotswap-backends-4.spec.js
+    packages/kie-sandbox-fs/tests/path.spec.js
+
+MIT License
 
 Copyright (c) 2018 wmhilton
-Licensed under the MIT License (MIT)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+-------------------------------------------------
+for packages/monaco-editor/src/monaco.min.ts
+    packages/monaco-editor/webpack.config.js
+
+MIT License
+
+Copyright (c) 2018 Peter Schussheim
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 -----------------------------------------------------------
 for packages/xml-parser-ts-codegen/src/schemas/xsd/HFP.xsd
