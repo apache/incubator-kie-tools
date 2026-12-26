@@ -86,6 +86,10 @@ if [[ "${PUBLISH}" == "true" && -z "${UPLOAD_URL}" ]]; then
     exit 1
 fi
 
+if [[ "${RC_MODE}" == "true" || "${PUBLISH}" == "true" ]]; then
+    export KIE_TOOLS_BUILD__strictBundleLicenses=true
+fi
+
 # Production defaults for Chrome extension and Online Editor builds
 export CHROME_EXTENSION__routerTargetOrigin="${CHROME_EXTENSION__routerTargetOrigin:-https://apache.github.io}"
 export CHROME_EXTENSION__routerRelativePath="${CHROME_EXTENSION__routerRelativePath:-incubator-kie-kogito-online/chrome-extension/${VERSION}}"
@@ -122,6 +126,15 @@ echo "Registry:   ${REGISTRY}"
 echo "=========================================="
 
 cd "${REPO_ROOT}"
+# GitHub Pages publishes loose files, so prebuilt editors bypass the archive checks.
+if [[ "${PUBLISH}" == "true" && "${SKIP_BUILD}" == "true" ]]; then
+    for dir in packages/online-editor/dist packages/chrome-extension-pack-kogito-kie-editors/dist; do
+        [[ -d "$dir" ]] || continue
+        if grep -rH --include='*.js.LICENSE.txt' '^KIE-MISSING-LICENSE: ' "$dir"; then
+            exit 1
+        fi
+    done
+fi
 if [[ "${SKIP_BUILD}" == "false" ]]; then
     echo ""
     echo "--- Bumping workspace version to ${VERSION} ---"
@@ -150,10 +163,10 @@ upload_github_asset() {
 }
 
 # ---------------------------------------------------------------------------
-# Helpers: LICENSE / NOTICE for convenience binaries
+# Helpers: LICENSE / NOTICE / DISCLAIMER for convenience binaries
 # One NOTICE (root NOTICE) and one shared license inventory (BINARY-LICENSE-APPENDIX.txt). build-legal.js writes
-# root LICENSE + only the inventory sections that apply to an artifact. Select them per call with
-# LEGAL_PROFILE=<comma-separated sections: js,chrome,go,drl,ext,quarkus> (unset = root LICENSE only, nothing third-party bundled).
+# Apache License + only the inventory sections that apply to an artifact. Select them per call with
+# LEGAL_PROFILE (see build-legal.js). The default is the Apache License alone.
 # The container images get the same files at build time (the `copy:legal` script of each *-image package).
 # ---------------------------------------------------------------------------
 LEGAL_DIR="$(mktemp -d)"
@@ -164,30 +177,40 @@ legal_dir() {
     echo "${d}"
 }
 
-# Copies LICENSE and NOTICE into a directory. Optional 2nd arg: sub-directory name inside it.
+# Copies LICENSE, NOTICE and DISCLAIMER into a directory. Optional 2nd arg: sub-directory name inside it.
 # KEEP_EXISTING_LICENSE=true: keep a LICENSE already shipped by the package (it can carry its own third-party
-# copyright, e.g. @kie-tools-core/monaco-editor); NOTICE is always added.
+# copyright, e.g. @kie-tools-core/monaco-editor). pnpm may also copy the repository LICENSE into a package.
 add_legal_to_dir() {
     local dir="$1" sub="${2:-}"
     [[ -n "${sub}" ]] && { dir="${dir}/${sub}"; mkdir -p "${dir}"; }
-    if [[ "${KEEP_EXISTING_LICENSE:-false}" != "true" || ! -f "${dir}/LICENSE" ]]; then
+    if [[ "${KEEP_EXISTING_LICENSE:-false}" != "true" || ! -f "${dir}/LICENSE" ]] ||
+        cmp -s "${dir}/LICENSE" "${REPO_ROOT}/LICENSE"; then
         cp "$(legal_dir)/LICENSE" "${dir}/LICENSE"
     fi
-    cp "$(legal_dir)/NOTICE" "${dir}/NOTICE"
+    cp "$(legal_dir)/NOTICE" "$(legal_dir)/DISCLAIMER" "${dir}/"
 }
 
-# Adds LICENSE and NOTICE at the root of an existing .zip file.
+# Adds LICENSE, NOTICE and DISCLAIMER at the root of an existing .zip file.
 add_legal_to_zip() {
-    zip -q -j "$1" "$(legal_dir)/LICENSE" "$(legal_dir)/NOTICE"
+    zip -q -j "$1" "$(legal_dir)/LICENSE" "$(legal_dir)/NOTICE" "$(legal_dir)/DISCLAIMER"
 }
 
-# Adds LICENSE and NOTICE to a .tar.gz/.tgz. Optional 2nd arg: sub-directory inside the archive.
+# Adds LICENSE, NOTICE and DISCLAIMER to a .tar.gz/.tgz. Optional 2nd arg: sub-directory inside the archive.
 add_legal_to_targz() {
     local archive="$1" sub="${2:-}"
-    local tmp entries=() entry
+    local tmp entries=() entry vsix
     tmp="$(mktemp -d)"
     tar -xzf "${archive}" -C "${tmp}"
     add_legal_to_dir "${tmp}" "${sub}"
+    # Preserve custom package licenses (e.g. Monaco) and point to bundled dependency terms.
+    if [[ -d "${tmp}/package/dist" ]] && ! grep -Fq '.js.LICENSE.txt' "${tmp}/package/LICENSE" &&
+        [[ -n "$(find "${tmp}/package/dist" -name '*.js.LICENSE.txt' -print -quit)" ]]; then
+        printf '\nFor bundled JavaScript dependencies, see the *.js.LICENSE.txt files alongside the bundles.\n' >> "${tmp}/package/LICENSE"
+    fi
+    # pnpm also ships the original VSIX under package/dist. Give it the same files as the standalone VSIX.
+    for vsix in "${tmp}"/package/dist/*.vsix; do
+        if [[ -f "${vsix}" ]]; then add_legal_to_vsix "${vsix}"; fi
+    done
     # Repack with top-level names (no leading "./"): `npm publish` cannot read tarballs that
     # have a "./" entry (fails with ENOENT package.json).
     for entry in "${tmp}"/* "${tmp}"/.[!.]*; do
@@ -197,19 +220,53 @@ add_legal_to_targz() {
     rm -rf "${tmp}"
 }
 
-# Adds LICENSE.txt and NOTICE.txt to extension/ inside a .vsix (replaces the plain Apache LICENSE).
+# Adds LICENSE.txt, NOTICE.txt and DISCLAIMER to extension/ inside a .vsix (replaces the plain Apache LICENSE).
 add_legal_to_vsix() {
     local vsix="$1" tmp
     tmp="$(mktemp -d)"
     mkdir -p "${tmp}/extension"
     cp "$(legal_dir)/LICENSE" "${tmp}/extension/LICENSE.txt"
     cp "$(legal_dir)/NOTICE" "${tmp}/extension/NOTICE.txt"
-    (cd "${tmp}" && zip -q "${vsix}" extension/LICENSE.txt extension/NOTICE.txt)
+    cp "$(legal_dir)/DISCLAIMER" "${tmp}/extension/DISCLAIMER"
+    (cd "${tmp}" && zip -q "${vsix}" extension/LICENSE.txt extension/NOTICE.txt extension/DISCLAIMER)
+    bash "${SCRIPT_DIR}/verify-bundle-licenses.sh" "${vsix}"
     rm -rf "${tmp}"
 }
 
-# Packs every public workspace package into <dest_dir> (*.tgz) and adds LICENSE + NOTICE
-# (package/LICENSE, package/NOTICE) to each tarball. Used for both the RC zip and publishing,
+# Use the same component inventory when a VS Code extension is also distributed on npm.
+extension_profile() {
+    case "$1" in
+        extended-services-vscode-extension) echo ext ;;
+        drl-vscode-extension) echo drl ;;
+        dmn-vscode-extension) echo js,elk,codicons ;;
+        bpmn-vscode-extension|pmml-vscode-extension) echo js,codicons ;;
+        # Extension packs reference the individual editors without embedding them.
+        *) echo "" ;;
+    esac
+}
+
+add_legal_to_npm_package() {
+    local tgz="$1" name profile
+    name="$(tar -xzOf "${tgz}" package/package.json | jq -er '.name')"
+    case "${name}" in
+        @kie-tools/dmn-editor-standalone) profile=js,elk,codicons ;;
+        @kie-tools/bpmn-editor-standalone) profile=js,codicons ;;
+        @kie-tools/runtime-tools-management-console-webapp) profile=js,fontawesome,lightningfs ;;
+        @kie-tools/runtime-tools-process-dev-ui-webapp) profile=js,fontawesome,codicons ;;
+        @kie-tools/xml-parser-ts-codegen) profile=xml ;;
+        @kie-tools/uniforms-patternfly-form-wrapper) profile=uniforms ;;
+        @kie-tools/bpmn-editor) profile=typeahead ;;
+        *) profile="$(extension_profile "${name}")" ;;
+    esac
+    if [[ -n "${profile}" ]]; then
+        LEGAL_PROFILE="${profile}" add_legal_to_targz "${tgz}" package
+    else
+        KEEP_EXISTING_LICENSE=true add_legal_to_targz "${tgz}" package
+    fi
+}
+
+# Packs every public workspace package into <dest_dir> (*.tgz) and adds LICENSE, NOTICE and DISCLAIMER
+# under package/ in each tarball. Used for both the RC zip and publishing,
 # so that the tarballs published to the registry carry the same legal files.
 pack_public_npm_packages_with_legal() {
     local dest_dir="$1" pub_filter
@@ -218,19 +275,9 @@ pack_public_npm_packages_with_legal() {
         'if [[ $(jq -r ".private" package.json) != "true" ]]; then echo "-F $(jq -r ".name" package.json)"; fi')
     pnpm ${pub_filter} exec bash -c "pnpm pack --pack-destination ${dest_dir}"
     for tgz in "${dest_dir}"/*.tgz; do
-        # Packages shipping third-party files listed in the root LICENSE (XSDs, DefaultBackend.js) get the root
-        # LICENSE; the standalone editors and webpack-bundled webapps bundle JavaScript libraries and fonts. All
-        # others keep their own package LICENSE (never replaced) and get NOTICE.
-        case "$(tar -xzOf "${tgz}" package/package.json | jq -r ".name")" in
-            @kie-tools/dmn-editor-standalone|@kie-tools/bpmn-editor-standalone|\
-@kie-tools/runtime-tools-management-console-webapp|@kie-tools/runtime-tools-process-dev-ui-webapp)
-                LEGAL_PROFILE=js add_legal_to_targz "${tgz}" "package" ;;
-            @kie-tools/dmn-marshaller|@kie-tools/bpmn-marshaller|@kie-tools/xml-parser-ts-codegen)
-                add_legal_to_targz "${tgz}" "package" ;;
-            *)
-                KEEP_EXISTING_LICENSE=true add_legal_to_targz "${tgz}" "package" ;;
-        esac
+        add_legal_to_npm_package "${tgz}"
     done
+    bash "${SCRIPT_DIR}/verify-npm-licenses.sh" "${dest_dir}"
 }
 
 # ---------------------------------------------------------------------------
@@ -254,7 +301,7 @@ release_npm_packages() {
         mkdir -p "${ARTIFACTS_DIR}"
         pack_public_npm_packages_with_legal "${tmp_dir}"
         (cd "${tmp_dir}" && zip -r "${ARTIFACTS_DIR}/${zip_file}" .)
-        add_legal_to_zip "${ARTIFACTS_DIR}/${zip_file}"
+        LEGAL_PROFILE=npm add_legal_to_zip "${ARTIFACTS_DIR}/${zip_file}"
         rm -rf "${tmp_dir}"
         echo "RC artifact: ${ARTIFACTS_DIR}/${zip_file}"
     fi
@@ -270,8 +317,8 @@ release_npm_packages() {
         echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > "${npmrc_tmp}"
         export NPM_CONFIG_USERCONFIG="${npmrc_tmp}"
 
-        # Publish the same tarballs that carry LICENSE + NOTICE (a plain `pnpm publish` would
-        # not include NOTICE, nor the root LICENSE for packages without their own).
+        # Publish the same tarballs that carry LICENSE, NOTICE and DISCLAIMER (a plain `pnpm publish` would
+        # omit the disclaimer and package-specific terms).
         local publish_dir
         publish_dir="$(mktemp -d)"
         pack_public_npm_packages_with_legal "${publish_dir}"
@@ -312,13 +359,14 @@ release_chrome_extensions() {
         return 1
     fi
 
-    # The copies in ARTIFACTS_DIR carry LICENSE + NOTICE; --publish uploads them to the Chrome Web Store.
+    # The copies in ARTIFACTS_DIR carry LICENSE, NOTICE and DISCLAIMER; --publish uploads them to the Chrome Web Store.
     local chrome_zip="${ARTIFACTS_DIR}/apache-kie-${VERSION}-incubating-business-automation-chrome-extension.zip"
     if [[ "${RC_MODE}" == "true" || "${PUBLISH}" == "true" ]]; then
         mkdir -p "${ARTIFACTS_DIR}"
         cp "${kie_editors_zip}" "${chrome_zip}"
         # The extension ZIP only bundles the content script (no elkjs, PatternFly or fonts: those are in the editors ZIP).
         LEGAL_PROFILE=chrome add_legal_to_zip "${chrome_zip}"
+        bash "${SCRIPT_DIR}/verify-bundle-licenses.sh" "${chrome_zip}"
     fi
 
     if [[ "${RC_MODE}" == "true" ]]; then
@@ -326,9 +374,10 @@ release_chrome_extensions() {
         mkdir -p "${tmp_kie}"
         [[ -d "packages/chrome-extension-pack-kogito-kie-editors/dist/fonts" ]] && cp -r packages/chrome-extension-pack-kogito-kie-editors/dist/fonts "${tmp_kie}/"
         cp packages/chrome-extension-pack-kogito-kie-editors/dist/*-envelope.* "${tmp_kie}/" 2>/dev/null || true
-        LEGAL_PROFILE=js add_legal_to_dir "${tmp_kie}"
+        LEGAL_PROFILE=js,elk,codicons add_legal_to_dir "${tmp_kie}"
         (cd "${tmp_kie}" && zip -r \
             "${ARTIFACTS_DIR}/apache-kie-${VERSION}-incubating-business-automation-chrome-extension-editors.zip" .)
+        bash "${SCRIPT_DIR}/verify-bundle-licenses.sh" "${ARTIFACTS_DIR}/apache-kie-${VERSION}-incubating-business-automation-chrome-extension-editors.zip"
         rm -rf "${tmp_kie}"
         echo "RC artifacts created in: ${ARTIFACTS_DIR}"
     fi
@@ -416,7 +465,7 @@ release_vscode() {
         pnpm ${filter} build:prod
     fi
 
-    # The copies in ARTIFACTS_DIR carry LICENSE + NOTICE; --publish publishes and uploads these copies.
+    # The copies in ARTIFACTS_DIR carry LICENSE, NOTICE and DISCLAIMER; --publish publishes and uploads these copies.
     if [[ "${RC_MODE}" == "true" || "${PUBLISH}" == "true" ]]; then
         mkdir -p "${ARTIFACTS_DIR}"
         for ext in "${!EXTENSIONS[@]}"; do
@@ -427,13 +476,7 @@ release_vscode() {
                 local dest="${ARTIFACTS_DIR}/apache-kie-${VERSION}-incubating-${suffix}.vsix"
                 echo "  COPY  $(basename "${dest}")"
                 cp "${vsix}" "${dest}"
-                case "${ext}" in
-                    dmn-vscode-extension|bpmn-vscode-extension|pmml-vscode-extension|vscode-extension-kogito-bundle|vscode-extension-kie-ba-bundle)
-                                                        LEGAL_PROFILE=js add_legal_to_vsix "${dest}" ;;
-                    extended-services-vscode-extension) LEGAL_PROFILE=ext add_legal_to_vsix "${dest}" ;;
-                    drl-vscode-extension)               LEGAL_PROFILE=drl add_legal_to_vsix "${dest}" ;;
-                    *)                                  add_legal_to_vsix "${dest}" ;;
-                esac
+                LEGAL_PROFILE="$(extension_profile "${ext}")" add_legal_to_vsix "${dest}"
             else
                 echo "  SKIP  ${ext} (no .vsix found)"
             fi
@@ -742,7 +785,8 @@ release_github_pages() {
                 echo "  ZIP  ${zip_name}"
                 (cd "${src}" && zip -r "${ARTIFACTS_DIR}/${zip_name}" .)
                 if [[ "${zip_name}" == *sandbox-webapp.zip ]]; then
-                    LEGAL_PROFILE=js add_legal_to_zip "${ARTIFACTS_DIR}/${zip_name}"
+                    LEGAL_PROFILE=js,elk,codicons,lightningfs add_legal_to_zip "${ARTIFACTS_DIR}/${zip_name}"
+                    bash "${SCRIPT_DIR}/verify-bundle-licenses.sh" "${ARTIFACTS_DIR}/${zip_name}"
                 else
                     add_legal_to_zip "${ARTIFACTS_DIR}/${zip_name}"
                 fi
@@ -794,14 +838,14 @@ release_github_pages() {
             rm -rf "${editors_dir}" && mkdir -p "${editors_dir}"
             rm -rf editors/latest && ln -s "${VERSION}" editors/latest
             cp -r "${online_dist}/." .
-            LEGAL_PROFILE=js add_legal_to_dir .
+            LEGAL_PROFILE=js,elk,codicons,lightningfs add_legal_to_dir .
 
             if [[ -d "${chrome_dist}" ]]; then
                 local chrome_dir="chrome-extension/${VERSION}"
                 rm -rf "${chrome_dir}" && mkdir -p "${chrome_dir}"
                 cp -r "${chrome_dist}/fonts" "${chrome_dir}/" 2>/dev/null || true
                 cp "${chrome_dist}"/*-envelope.* "${chrome_dir}/" 2>/dev/null || true
-                LEGAL_PROFILE=js add_legal_to_dir "${chrome_dir}"
+                LEGAL_PROFILE=js,elk,codicons add_legal_to_dir "${chrome_dir}"
             fi
             git add .
             git commit -m "Deploy ${VERSION} (Online Editor + Chrome Extension editors)" \
@@ -860,7 +904,7 @@ release_dev_deployment_upload_service() {
         ["dev-deployment-upload-service-windows-amd64-${VERSION}.tar.gz"]="apache-kie-${VERSION}-incubating-sandbox-dev-deployment-upload-service-windows-x86.tar.gz"
     )
 
-    # The copies in ARTIFACTS_DIR carry LICENSE + NOTICE; --publish uploads these copies.
+    # The copies in ARTIFACTS_DIR carry LICENSE, NOTICE and DISCLAIMER; --publish uploads these copies.
     if [[ "${RC_MODE}" == "true" || "${PUBLISH}" == "true" ]]; then
         mkdir -p "${ARTIFACTS_DIR}"
         for src_name in "${!PLATFORM_MAP[@]}"; do

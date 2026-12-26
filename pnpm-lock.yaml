@@ -1883,6 +1883,9 @@ importers:
       jest-when:
         specifier: ^3.6.0
         version: 3.7.0(jest@29.7.0(@types/node@26.6.6)(ts-node@10.9.2(@swc/core@1.15.46(@swc/helpers@0.5.23))(@types/node@26.6.6)(typescript@5.9.3)))
+      jsdom:
+        specifier: 22.1.0
+        version: 22.1.0
       rimraf:
         specifier: ^3.0.2
         version: 3.0.2

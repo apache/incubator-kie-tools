@@ -53,7 +53,8 @@ const getSelectOptionId = (value: string | number | undefined) =>
 
 const POPPER_PROPS = { appendTo: document.body };
 
-// Based on https://v5-archive.patternfly.org/components/menus/select/#typeahead-with-create-option
+// Adapted from https://v5-archive.patternfly.org/components/menus/select/#typeahead-with-create-option
+// Copyright (c) 2019 Red Hat, Inc. MIT License. See LICENSE.
 export function TypeaheadSelect({
   id,
   options,

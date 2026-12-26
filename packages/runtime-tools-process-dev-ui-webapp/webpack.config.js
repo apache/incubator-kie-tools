@@ -90,6 +90,7 @@ module.exports = async (webpackEnv) => {
             mkdir: ["./dist/resources/webapp/"],
             copy: [
               { source: "./dist/*.js", destination: "./dist/resources/webapp/" },
+              { source: "./dist/*.js.LICENSE.txt", destination: "./dist/resources/webapp/" },
               { source: "./dist/*.map", destination: "./dist/resources/webapp/" },
               { source: "./dist/fonts", destination: "./dist/resources/webapp/fonts" },
             ],
