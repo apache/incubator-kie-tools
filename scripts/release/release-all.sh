@@ -126,13 +126,10 @@ echo "Registry:   ${REGISTRY}"
 echo "=========================================="
 
 cd "${REPO_ROOT}"
-# GitHub Pages publishes loose files, so prebuilt editors bypass the archive checks.
+# Check prebuilt GitHub Pages bundles before publishing anything to the registries.
 if [[ "${PUBLISH}" == "true" && "${SKIP_BUILD}" == "true" ]]; then
     for dir in packages/online-editor/dist packages/chrome-extension-pack-kogito-kie-editors/dist; do
-        [[ -d "$dir" ]] || continue
-        if grep -rH --include='*.js.LICENSE.txt' '^KIE-MISSING-LICENSE: ' "$dir"; then
-            exit 1
-        fi
+        bash "${SCRIPT_DIR}/verify-bundle-licenses.sh" "$dir"
     done
 fi
 if [[ "${SKIP_BUILD}" == "false" ]]; then
@@ -229,7 +226,6 @@ add_legal_to_vsix() {
     cp "$(legal_dir)/NOTICE" "${tmp}/extension/NOTICE.txt"
     cp "$(legal_dir)/DISCLAIMER" "${tmp}/extension/DISCLAIMER"
     (cd "${tmp}" && zip -q "${vsix}" extension/LICENSE.txt extension/NOTICE.txt extension/DISCLAIMER)
-    bash "${SCRIPT_DIR}/verify-bundle-licenses.sh" "${vsix}"
     rm -rf "${tmp}"
 }
 
@@ -477,6 +473,7 @@ release_vscode() {
                 echo "  COPY  $(basename "${dest}")"
                 cp "${vsix}" "${dest}"
                 LEGAL_PROFILE="$(extension_profile "${ext}")" add_legal_to_vsix "${dest}"
+                bash "${SCRIPT_DIR}/verify-bundle-licenses.sh" "${dest}"
             else
                 echo "  SKIP  ${ext} (no .vsix found)"
             fi
@@ -844,7 +841,7 @@ release_github_pages() {
                 local chrome_dir="chrome-extension/${VERSION}"
                 rm -rf "${chrome_dir}" && mkdir -p "${chrome_dir}"
                 cp -r "${chrome_dist}/fonts" "${chrome_dir}/" 2>/dev/null || true
-                cp "${chrome_dist}"/*-envelope.* "${chrome_dir}/" 2>/dev/null || true
+                cp "${chrome_dist}"/*-envelope.* "${chrome_dir}/"
                 LEGAL_PROFILE=js,elk,codicons add_legal_to_dir "${chrome_dir}"
             fi
             git add .

@@ -17,8 +17,10 @@
 
 # Check the published files, including nested VSIXs. A banner alone is insufficient.
 set -euo pipefail
-archive=${1:?Expected a release archive}
+archive=${1:?Expected a release archive or editor dist directory}
 case "$archive" in
+    */online-editor/dist) name=online-editor ;;
+    */chrome-extension-pack-kogito-kie-editors/dist) name=chrome-editors ;;
     *.tgz) root=package/dist/; name=$(tar -xzOf "$archive" package/package.json | jq -er .name) ;;
     *.vsix) root=extension/dist/; name=$(unzip -p "$archive" extension/package.json | jq -er .name) ;;
     *.zip) root=""; name=$(basename "$archive" .zip) ;;
@@ -27,6 +29,7 @@ esac
 
 read_files() {
     case "$archive" in
+        */dist) (cd "$archive" && cat "$@") ;;
         *.tgz) tar -xzOf "$archive" "$@" ;;
         *) unzip -p "$archive" "$@" ;;
     esac
@@ -34,15 +37,25 @@ read_files() {
 
 # --skip-build can reuse bundles built without the release flag.
 case "$archive" in
+    */dist) entries=$(cd "$archive" && find . -type f -name '*.js.LICENSE.txt') ;;
     *.tgz) entries=$(tar -tzf "$archive") ;;
     *) entries=$(unzip -Z1 "$archive") ;;
 esac
 sidecars=()
 while IFS= read -r entry; do
-    if [[ "$entry" == *.js.LICENSE.txt ]]; then sidecars+=("$entry"); fi
+    case "$entry" in
+        *.js.LICENSE.txt) sidecars+=("$entry") ;;
+        *.vsix)
+            (
+                tmp=$(mktemp -d)
+                trap 'rm -rf "$tmp"' EXIT
+                read_files "$entry" > "$tmp/${entry##*/}"
+                bash "$0" "$tmp/${entry##*/}"
+            ) ;;
+    esac
 done <<< "$entries"
 if (( ${#sidecars[@]} )); then
-    missing=$(read_files "${sidecars[@]}" | awk '/^KIE-MISSING-LICENSE: /')
+    missing=$(read_files "${sidecars[@]}" | awk '/KIE-MISSING-LICENSE: /')
     if [[ -n "$missing" ]]; then
         echo "ERROR: $archive: $missing" >&2
         exit 1
@@ -80,9 +93,16 @@ case "$name" in
     @kie-tools/cors-proxy) require_terms "${root}index.js.LICENSE.txt" "LearnBoost" "Nathan Rajlich" ;;
     @kie-tools-core/monaco-editor) require_terms "${root}standalone/monaco.min.js.LICENSE.txt" "monaco-editor@" ;;
     *-business-automation-chrome-extension) require_terms content_scripts/github.js.LICENSE.txt "Julian Gruber" ;;
-    *-business-automation-chrome-extension-editors) require_terms dmn-envelope.js.LICENSE.txt "Blue Oak Model License" ;;
-    *-sandbox-webapp)
+    chrome-editors|*-business-automation-chrome-extension-editors)
+        require_terms bpmn-envelope.js.LICENSE.txt "Julian Gruber"
+        require_terms dmn-envelope.js.LICENSE.txt "Blue Oak Model License"
+        require_terms scesim-envelope.js.LICENSE.txt "monaco-editor@" ;;
+    online-editor|*-sandbox-webapp)
         require_terms index.js.LICENSE.txt "'isomorphic-git' authors" "PROVIDED BY GARY COURT" "wmhilton" "David Fahlander"
+        require_terms bpmn-editor-envelope.js.LICENSE.txt "Julian Gruber"
         require_terms new-dmn-editor-envelope.js.LICENSE.txt "Blue Oak Model License"
-        require_terms NOTICE "David Fahlander" ;;
+        require_terms pmml-envelope.js.LICENSE.txt "Blue Oak Model License"
+        require_terms workspace/worker/sharedWorker.js.LICENSE.txt "'isomorphic-git' authors"
+        # GitHub Pages adds the generated NOTICE after copying the dist files.
+        if [[ "$archive" == *.zip ]]; then require_terms NOTICE "David Fahlander"; fi ;;
 esac
