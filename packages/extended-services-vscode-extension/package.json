@@ -17,7 +17,7 @@
   "main": "dist/extension/extension-main.js",
   "scripts": {
     "build:dev": "pnpm dist && webpack --env dev",
-    "build:prod": "pnpm dist && webpack && pnpm pack:prod",
+    "build:prod": "webpack",
     "compile": "webpack",
     "copy:extended-services-java": "cp -R ../extended-services-java/dist/extended-services-java ./dist/extended-services-java",
     "dist": "rimraf dist && mkdir dist && pnpm copy:extended-services-java",
