@@ -76,25 +76,23 @@ export function checkDmnSemanticComparisonWithImports(data: {
 }
 
 function executeScript(scriptPath: string, args?: string[]) {
-  // Skip jbang when tests are disabled — jbang resolves KIE runtime JARs
-  // (kie-api:999-overunity) which only exist in the CI local Maven repo.
-  if (env.tests.run === false || process.env["KIE_TOOLS_BUILD__runTests"] === "false") {
-    console.log("[dmn-marshaller-backend-compatibility-tester] Tests disabled — skipping jbang.");
-    return;
-  }
   /* Windows requires double quotes to wrap the argument, while in POSIX it must be wrapped by single quotes */
   const isWindowsPath = path.sep !== "/";
   const quoteChar = isWindowsPath ? '"' : "'";
 
   const jbangArgs = [] as string[];
   jbangArgs.push("-Dkogito-runtime.version=" + env.versions.kogito);
-  jbangArgs.push(
-    "-DdroolsAndKogitoLocalM2Repo=" +
-      path.join(
-        path.dirname(require.resolve("@kie-tools-core/drools-and-kogito/package.json")),
-        "dist/1st-party-m2/repository"
-      )
-  );
+  // When drools-and-kogito uses a non-local version (e.g. 999-overunity), it exits
+  // early without building JARs into dist/. The KIE JARs are instead in ~/.m2 from
+  // the CI pipeline's L1 build. Use ~/.m2 directly in that case.
+  // When drools-and-kogito uses a local version (e.g. 999-20261203-local), it builds
+  // and deploys JARs into dist/ — use that path as originally designed.
+  const droolsAndKogitoPath = path.dirname(require.resolve("@kie-tools-core/drools-and-kogito/package.json"));
+  const kogitoVersion = env.versions.kogito as string;
+  const localM2Repo = kogitoVersion.endsWith("-local")
+    ? path.join(droolsAndKogitoPath, "dist/1st-party-m2/repository")
+    : require("os").homedir() + "/.m2/repository";
+  jbangArgs.push("-DdroolsAndKogitoLocalM2Repo=" + localM2Repo);
   jbangArgs.push(scriptPath);
   args?.forEach((arg) => jbangArgs.push(quoteChar + arg + quoteChar));
 
