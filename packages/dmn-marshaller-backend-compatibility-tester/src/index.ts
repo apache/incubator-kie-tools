@@ -82,16 +82,13 @@ function executeScript(scriptPath: string, args?: string[]) {
 
   const jbangArgs = [] as string[];
   jbangArgs.push("-Dkogito-runtime.version=" + env.versions.kogito);
-  // When drools-and-kogito uses a non-local version (e.g. 999-overunity), it exits
-  // early without building JARs into dist/. The KIE JARs are instead in ~/.m2 from
-  // the CI pipeline's L1 build. Use ~/.m2 directly in that case.
-  // When drools-and-kogito uses a local version (e.g. 999-20261203-local), it builds
-  // and deploys JARs into dist/ — use that path as originally designed.
+  // DROOLS_AND_KOGITO_LOCAL_M2_REPO env var allows CI to override where jbang
+  // finds KIE runtime JARs. When drools-and-kogito exits early (non-local version),
+  // JARs are in ~/.m2 from L1; set this env var to override.
+  // Falls back to dist/1st-party-m2/repository (original path when d-a-k builds).
   const droolsAndKogitoPath = path.dirname(require.resolve("@kie-tools-core/drools-and-kogito/package.json"));
-  const kogitoVersion = env.versions.kogito as string;
-  const localM2Repo = kogitoVersion.endsWith("-local")
-    ? path.join(droolsAndKogitoPath, "dist/1st-party-m2/repository")
-    : require("os").homedir() + "/.m2/repository";
+  const localM2Repo =
+    process.env["DROOLS_AND_KOGITO_LOCAL_M2_REPO"] || path.join(droolsAndKogitoPath, "dist/1st-party-m2/repository");
   jbangArgs.push("-DdroolsAndKogitoLocalM2Repo=" + localM2Repo);
   jbangArgs.push(scriptPath);
   args?.forEach((arg) => jbangArgs.push(quoteChar + arg + quoteChar));
