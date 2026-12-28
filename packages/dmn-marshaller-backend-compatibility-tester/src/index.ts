@@ -76,6 +76,12 @@ export function checkDmnSemanticComparisonWithImports(data: {
 }
 
 function executeScript(scriptPath: string, args?: string[]) {
+  // Skip jbang when tests are disabled — jbang resolves KIE runtime JARs
+  // (kie-api:999-overunity) which only exist in the CI local Maven repo.
+  if (env.tests.run === false || process.env["KIE_TOOLS_BUILD__runTests"] === "false") {
+    console.log("[dmn-marshaller-backend-compatibility-tester] Tests disabled — skipping jbang.");
+    return;
+  }
   /* Windows requires double quotes to wrap the argument, while in POSIX it must be wrapped by single quotes */
   const isWindowsPath = path.sep !== "/";
   const quoteChar = isWindowsPath ? '"' : "'";
