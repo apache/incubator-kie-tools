@@ -76,6 +76,9 @@ export function TypeRefSelector({
     (isExpanded: boolean) => {
       onToggle?.(isExpanded);
       setOpen(isExpanded);
+      if (!isExpanded) {
+        setFilterValue("");
+      }
     },
     [onToggle]
   );
