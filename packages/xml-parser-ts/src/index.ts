@@ -17,6 +17,8 @@
  * under the License.
  */
 
+import { getAvailableNsPrefix } from "./ns";
+
 export type XmlParserTs<T extends object> = {
   parse: (
     args: { type: "xml"; xml: string | Buffer } | { type: "domdoc"; domdoc: Document; instanceNs: Map<string, string> }
@@ -178,16 +180,45 @@ export function getParser<T extends object>(args: {
     build: ({ json, instanceNs }) => {
       // console.time("building took");
       const __json = JSON.parse(JSON.stringify(json));
+      const rootElement = __json[args.root.element];
+
+      // Copied on write, so that the caller's `instanceNs` is never mutated.
+      let buildInstanceNs = instanceNs;
 
       for (const [k, v] of [...args.ns.entries()]) {
         if (k.endsWith(":") || k === "" /* Filters only `xmlns --> URL` mappings, since `ns` is bi-directional.*/) {
           const instanceNsKey = instanceNs.get(v)?.slice(0, -1);
           const originalXmlnsPropName = instanceNsKey ? `@_xmlns:${instanceNsKey}` : `@_xmlns`;
-          if (instanceNsKey === undefined || !__json[args.root.element][originalXmlnsPropName]) {
-            const nsName = k.slice(0, -1);
-            const newXmlnsPropName = nsName ? `@_xmlns:${nsName}` : `@_xmlns`;
+          if (instanceNsKey === undefined || !rootElement[originalXmlnsPropName]) {
+            let nsName = k.slice(0, -1);
+            let newXmlnsPropName = nsName ? `@_xmlns:${nsName}` : `@_xmlns`;
+
+            const occupiedBy = rootElement[newXmlnsPropName];
+            if (occupiedBy && occupiedBy !== v) {
+              // The preferred prefix is bound to another namespace. Keep that binding and use a different prefix.
+              const declaredPrefix = Object.keys(rootElement).find(
+                (propName) => propName.startsWith("@_xmlns:") && rootElement[propName] === v
+              );
+              nsName = declaredPrefix
+                ? declaredPrefix.substring("@_xmlns:".length)
+                : getAvailableNsPrefix(
+                    nsName,
+                    (candidate) =>
+                      !!rootElement[`@_xmlns:${candidate}`] ||
+                      buildInstanceNs.has(`${candidate}:`) ||
+                      args.ns.has(`${candidate}:`)
+                  );
+              newXmlnsPropName = `@_xmlns:${nsName}`;
+
+              if (buildInstanceNs === instanceNs) {
+                buildInstanceNs = new Map(instanceNs);
+              }
+              buildInstanceNs.set(v, `${nsName}:`);
+              buildInstanceNs.set(`${nsName}:`, v);
+            }
+
             console.warn(`Adding NS mapping to XML: ${newXmlnsPropName} --> ${v}`);
-            __json[args.root.element][newXmlnsPropName] = v;
+            rootElement[newXmlnsPropName] = v;
           }
         }
       }
@@ -210,7 +241,7 @@ export function getParser<T extends object>(args: {
       const xml = build({
         json: __json,
         ns: args.ns,
-        instanceNs,
+        instanceNs: buildInstanceNs,
         elements: args.elements,
         meta: args.meta,
         metaType: rootMetaType,

@@ -37,6 +37,13 @@ import {
 } from "./schemas/kie-1_0/ts-gen/types";
 
 export const LEGACY_KIE_NS__PRE_GWT_REMOVAL = "http://www.drools.org/kie/dmn/1.2";
+
+/** Other URIs found on the `kie` prefix of existing KIE DMN models. These are migrated to the current KIE namespace. */
+export const LEGACY_KIE_NAMESPACES: ReadonlySet<string> = new Set([
+  LEGACY_KIE_NS__PRE_GWT_REMOVAL,
+  "https://www.drools.org/kie/dmn/1.2",
+  "https://kie.apache.org/dmn/extensions/1.0",
+]);
 export const KIE_NS = "kie:";
 export type KIE = "kie";
 
