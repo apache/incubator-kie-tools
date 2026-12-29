@@ -17,7 +17,7 @@
  * under the License.
  */
 
-import { Select, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
+import { Select, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
 import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import * as React from "react";
 import { useCallback, useEffect, useMemo } from "react";
@@ -513,16 +513,18 @@ function PmmlFunctionExpressionDocumentCell(props: React.PropsWithChildren<BeeTa
         </MenuToggle>
       )}
     >
-      {(pmmlDocuments ?? []).map(({ document }) => (
-        <SelectOption
-          data-testid={`kie-tools--bee--pmml-${document}`}
-          key={document}
-          value={document}
-          data-ouia-component-id={document}
-        >
-          {document}
-        </SelectOption>
-      ))}
+      <SelectList>
+        {(pmmlDocuments ?? []).map(({ document }) => (
+          <SelectOption
+            data-testid={`kie-tools--bee--pmml-${document}`}
+            key={document}
+            value={document}
+            data-ouia-component-id={document}
+          >
+            {document}
+          </SelectOption>
+        ))}
+      </SelectList>
     </Select>
   );
 }
@@ -619,16 +621,18 @@ function PmmlFunctionExpressionModelCell(props: React.PropsWithChildren<BeeTable
         </MenuToggle>
       )}
     >
-      {models.map(({ model }) => (
-        <SelectOption
-          data-testid={`kie-tools--bee--pmml-${model}`}
-          key={model}
-          value={model}
-          data-ouia-component-id={model}
-        >
-          {model}
-        </SelectOption>
-      ))}
+      <SelectList>
+        {models.map(({ model }) => (
+          <SelectOption
+            data-testid={`kie-tools--bee--pmml-${model}`}
+            key={model}
+            value={model}
+            data-ouia-component-id={model}
+          >
+            {model}
+          </SelectOption>
+        ))}
+      </SelectList>
     </Select>
   );
 }
