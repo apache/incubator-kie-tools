@@ -125,8 +125,8 @@ describe("Scorecard Model Test", () => {
     cy.ouiaId("use-reason-codes").click();
     cy.ouiaId("use-reason-codes").find("input").should("not.to.be.checked");
 
-    cy.ouiaId("core-reasonCodeAlgorithm").find("button").should("be.disabled");
-    cy.ouiaId("core-baselineMethod").find("button").should("be.disabled");
+    cy.ouiaId("core-reasonCodeAlgorithm").should("be.disabled");
+    cy.ouiaId("core-baselineMethod").should("be.disabled");
 
     cy.ouiaType("filler").first().click();
 
@@ -149,8 +149,8 @@ describe("Scorecard Model Test", () => {
     cy.ouiaId("use-reason-codes").click();
     cy.ouiaId("use-reason-codes").find("input").should("be.checked");
 
-    cy.ouiaId("core-reasonCodeAlgorithm").find("button").should("be.enabled");
-    cy.ouiaId("core-baselineMethod").find("button").should("be.enabled");
+    cy.ouiaId("core-reasonCodeAlgorithm").should("be.enabled");
+    cy.ouiaId("core-baselineMethod").should("be.enabled");
 
     cy.ouiaType("filler").first().click();
 
@@ -187,7 +187,7 @@ describe("Scorecard Model Test", () => {
 
     cy.ouiaType("model-setup-overview").click();
     cy.ouiaType("edit-model-setup").should("be.visible");
-    cy.ouiaId("core-functionName").find("button").should("be.disabled").should("contain", "regression");
+    cy.ouiaId("core-functionName").should("be.disabled").should("contain", "regression");
 
     cy.ouiaType("filler").first().click();
 

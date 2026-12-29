@@ -32,10 +32,8 @@ describe("Mining Schema Test", () => {
     cy.ouiaId("mining-toolbar")
       .should("be.visible")
       .within(() => {
-        cy.ouiaId("select-mining-field")
-          .find("input#select-mining-field-select-multi-typeahead-typeahead")
-          .should("be.disabled");
-        cy.ouiaId("select-mining-field").find("button#select-mining-field").should("be.disabled");
+        cy.ouiaId("select-mining-field").find("input").should("be.disabled");
+        cy.ouiaId("select-mining-field").find(".pf-v5-c-menu-toggle").should("have.class", "pf-m-disabled");
         cy.ouiaId("add-mining-field").should("be.disabled");
         cy.ouiaId("add-all-fields").should("be.disabled");
       });
@@ -122,9 +120,9 @@ describe("Mining Schema Test", () => {
         .should(($options) => {
           expect($options).to.have.length(2);
           expect($options[0]).to.have.text("test1");
-          expect($options[0]).to.not.have.class("pf-m-disabled");
+          expect($options[0]).to.not.have.attr("disabled");
           expect($options[1]).to.have.text("test2");
-          expect($options[1]).to.not.have.class("pf-m-disabled");
+          expect($options[1]).to.not.have.attr("disabled");
           $options[0].click();
         });
       cy.ouiaId("add-mining-field").click();
@@ -144,9 +142,9 @@ describe("Mining Schema Test", () => {
         .should(($options) => {
           expect($options).to.have.length(2);
           expect($options[0]).to.have.text("test1");
-          expect($options[0]).to.have.class("pf-m-disabled");
+          expect($options[0]).to.have.attr("disabled");
           expect($options[1]).to.have.text("test2");
-          expect($options[1]).to.not.have.class("pf-m-disabled");
+          expect($options[1]).to.not.have.attr("disabled");
           $options[1].click();
         });
       cy.ouiaId("add-mining-field").click();
@@ -192,10 +190,8 @@ describe("Mining Schema Test", () => {
       cy.ouiaId("mining-toolbar")
         .should("be.visible")
         .within(() => {
-          cy.ouiaId("select-mining-field")
-            .find("input#select-mining-field-select-multi-typeahead-typeahead")
-            .should("be.disabled");
-          cy.ouiaId("select-mining-field").find("button#select-mining-field").should("be.disabled");
+          cy.ouiaId("select-mining-field").find("input").should("be.disabled");
+          cy.ouiaId("select-mining-field").find(".pf-v5-c-menu-toggle").should("have.class", "pf-m-disabled");
           cy.ouiaId("add-mining-field").should("be.disabled");
           cy.ouiaId("add-all-fields").should("be.disabled");
         });
@@ -280,15 +276,15 @@ describe("Mining Schema Test", () => {
         expect($options[7]).have.text("frequencyWeight");
         expect($options[8]).have.text("analysisWeight");
 
-        expect($options[0]).not.have.class("pf-m-disabled");
-        expect($options[1]).not.have.class("pf-m-disabled");
-        expect($options[2]).not.have.class("pf-m-disabled");
-        expect($options[3]).not.have.class("pf-m-disabled");
-        expect($options[4]).not.have.class("pf-m-disabled");
-        expect($options[5]).not.have.class("pf-m-disabled");
-        expect($options[6]).not.have.class("pf-m-disabled");
-        expect($options[7]).not.have.class("pf-m-disabled");
-        expect($options[8]).not.have.class("pf-m-disabled");
+        expect($options[0]).not.have.attr("disabled");
+        expect($options[1]).not.have.attr("disabled");
+        expect($options[2]).not.have.attr("disabled");
+        expect($options[3]).not.have.attr("disabled");
+        expect($options[4]).not.have.attr("disabled");
+        expect($options[5]).not.have.attr("disabled");
+        expect($options[6]).not.have.attr("disabled");
+        expect($options[7]).not.have.attr("disabled");
+        expect($options[8]).not.have.attr("disabled");
         $options[8].click();
       });
       cy.ouiaId("back-to-ms-overview").click();
@@ -340,7 +336,7 @@ describe("Mining Schema Test", () => {
         cy.ouiaId("test").click(); //new element with same id
 
         cy.ouiaId("test").find("[data-ouia-component-id='edit-properties']").click();
-        cy.ouia("outliers", "PF4/Select").click();
+        cy.ouia("outliers", "PF5/MenuToggle").click();
       });
 
       it("supported options", () => {
@@ -351,10 +347,10 @@ describe("Mining Schema Test", () => {
           expect($options[2]).have.text("asMissingValues");
           expect($options[3]).have.text("asExtremeValues");
 
-          expect($options[0]).not.have.class("pf-m-disabled");
-          expect($options[1]).not.have.class("pf-m-disabled");
-          expect($options[2]).not.have.class("pf-m-disabled");
-          expect($options[3]).not.have.class("pf-m-disabled");
+          expect($options[0]).not.have.attr("disabled");
+          expect($options[1]).not.have.attr("disabled");
+          expect($options[2]).not.have.attr("disabled");
+          expect($options[3]).not.have.attr("disabled");
         });
       });
 
@@ -379,7 +375,7 @@ describe("Mining Schema Test", () => {
 
         cy.ouiaId("test").click();
         cy.ouiaId("test").find("[data-ouia-component-id='edit-properties']").click();
-        cy.ouia("outliers", "PF4/Select").click();
+        cy.ouia("outliers", "PF5/MenuToggle").click();
         cy.get("ul#outliers>li button ").first().click();
         cy.ouiaId("back-to-ms-overview").click();
         cy.ouiaType("editor-container").click();
@@ -415,7 +411,7 @@ describe("Mining Schema Test", () => {
 
         cy.ouiaId("test").click();
         cy.ouiaId("test").find("[data-ouia-component-id='edit-properties']").click();
-        cy.ouia("outliers", "PF4/Select").click();
+        cy.ouia("outliers", "PF5/MenuToggle").click();
         cy.get("ul#outliers>li button ").first().click();
 
         cy.ouiaId("low-value").should("have.attr", "disabled");
@@ -455,7 +451,7 @@ describe("Mining Schema Test", () => {
 
         cy.ouiaId("test").click();
         cy.ouiaId("test").find("[data-ouia-component-id='edit-properties']").click();
-        cy.ouia("outliers", "PF4/Select").click();
+        cy.ouia("outliers", "PF5/MenuToggle").click();
         cy.get("ul#outliers>li button ").first().click();
 
         cy.ouiaId("low-value").should("have.attr", "disabled");
