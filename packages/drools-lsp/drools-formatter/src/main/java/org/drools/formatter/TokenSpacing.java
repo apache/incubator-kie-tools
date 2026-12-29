@@ -19,11 +19,17 @@
 
 package org.drools.formatter;
 
+import java.util.Set;
+
 import org.antlr.v4.runtime.Token;
 import org.drools.drl.parser.antlr4.DRL10Lexer;
 
 /** Token-adjacency spacing rules, parameterized by {@link FormatterOptions}. */
 final class TokenSpacing {
+
+  private static final Set<String> RHS_CONTROL_KEYWORDS = Set.of(
+      "if", "for", "while", "switch", "catch", "synchronized", "return", "throw", "assert"
+  );
 
   private final FormatterOptions options;
 
@@ -102,6 +108,8 @@ final class TokenSpacing {
     if (rc == '[' || lc == '[' || rc == ']') return false;
     if (rc == ',' || rc == ';') return false;
     if (lc == '.' || rc == '.') return false;
+    // Space between control keyword and opening paren (e.g. if (...), for (...), while (...))
+    if (rc == '(' && RHS_CONTROL_KEYWORDS.contains(left)) return true;
     // No space between identifier and opening paren (method calls)
     if (rc == '(' && Character.isLetterOrDigit(lc)) return false;
 
