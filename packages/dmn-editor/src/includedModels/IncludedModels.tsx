@@ -311,7 +311,12 @@ export function IncludedModels() {
                       isScrollable
                       maxMenuHeight={inViewSelect.maxHeight ? `${inViewSelect.maxHeight}px` : undefined}
                       selected={selectedPathRelativeToThisDmn}
-                      onOpenChange={(isOpen) => setModelSelectOpen(isOpen)}
+                      onOpenChange={(isOpen) => {
+                        setModelSelectOpen(isOpen);
+                        if (!isOpen) {
+                          setModelSelectFilterValue("");
+                        }
+                      }}
                       onSelect={(_event, path) => {
                         if (typeof path !== "string") {
                           throw new Error(`Invalid path for an included model ${JSON.stringify(path)}`);
