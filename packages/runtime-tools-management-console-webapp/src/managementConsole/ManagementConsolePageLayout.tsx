@@ -74,17 +74,17 @@ export const ManagementConsolePageLayout: React.FC<Props> = ({
   const Header = useMemo(() => {
     return (
       <Masthead display={{ default: "inline" }}>
-        <MastheadToggle>
-          <PageToggleButton
-            isSidebarOpen={isNavOpen}
-            onSidebarToggle={onNavToggle}
-            aria-label="Global navigation"
-            id="nav-toggle"
-          >
-            <BarsIcon />
-          </PageToggleButton>
-        </MastheadToggle>
         <MastheadMain>
+          <MastheadToggle>
+            <PageToggleButton
+              isSidebarOpen={isNavOpen}
+              onSidebarToggle={onNavToggle}
+              aria-label="Global navigation"
+              id="nav-toggle"
+            >
+              <BarsIcon />
+            </PageToggleButton>
+          </MastheadToggle>
           <MastheadBrand
             component="a"
             onClick={onClickBrand}

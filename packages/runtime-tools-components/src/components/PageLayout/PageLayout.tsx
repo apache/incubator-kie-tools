@@ -75,17 +75,17 @@ const PageLayout: React.FC<IOwnProps & OUIAProps> = ({
 
     return (
       <Masthead display={{ default: "inline" }} {...ouiaAttribute("data-ouia-header", "true")}>
-        <MastheadToggle>
-          <PageToggleButton
-            isSidebarOpen={isNavOpen}
-            onSidebarToggle={onNavToggle}
-            aria-label="Global navigation"
-            id="nav-toggle"
-          >
-            <BarsIcon />
-          </PageToggleButton>
-        </MastheadToggle>
         <MastheadMain>
+          <MastheadToggle>
+            <PageToggleButton
+              isSidebarOpen={isNavOpen}
+              onSidebarToggle={onNavToggle}
+              aria-label="Global navigation"
+              id="nav-toggle"
+            >
+              <BarsIcon />
+            </PageToggleButton>
+          </MastheadToggle>
           <MastheadBrand>
             <Brand src={BrandSrc} alt={BrandAltText ?? ""} onClick={BrandClick} />
           </MastheadBrand>
