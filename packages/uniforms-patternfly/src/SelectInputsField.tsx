@@ -106,7 +106,12 @@ function SelectInputsField(props: SelectInputProps) {
     }
     props.allowedValues?.forEach((value) =>
       options.push(
-        <SelectOption key={value} value={value} isSelected={isOptionSelected(value)}>
+        <SelectOption
+          key={value}
+          value={value}
+          isSelected={isOptionSelected(value)}
+          hasCheckbox={props.fieldType === Array}
+        >
           {props.transform ? props.transform(value) : `${value}`}
         </SelectOption>
       )
