@@ -37,7 +37,6 @@ import { PlusIcon } from "@patternfly/react-icons/dist/js/icons/plus-icon";
 import { Flex, FlexItem } from "@patternfly/react-core/dist/js/layouts/Flex";
 import { NewFileDropdownMenu } from "./NewFileDropdownMenu";
 import { PageSection } from "@patternfly/react-core/dist/js/components/Page";
-import { PageHeaderToolsItem } from "@patternfly/react-core/deprecated";
 import { FileLabel } from "../../filesList/FileLabel";
 import {
   useWorkspaceGitStatusPromise,
@@ -306,7 +305,7 @@ export function EditorToolbarWithWorkspace(
           gap={{ default: "gapMd" }}
         >
           <FlexItem style={{ minWidth: 0 }}>
-            <PageHeaderToolsItem visibility={{ default: "visible" }}>
+            <div>
               <Flex flexWrap={{ default: "nowrap" }} alignItems={{ default: "alignItemsCenter" }}>
                 <FileSwitcher
                   workspace={props.workspace}
@@ -323,7 +322,7 @@ export function EditorToolbarWithWorkspace(
                 />
                 <FileStatus workspace={props.workspace} workspaceFile={props.workspaceFile} editor={props.editor} />
               </Flex>
-            </PageHeaderToolsItem>
+            </div>
           </FlexItem>
           <FlexItem>
             <Toolbar>
