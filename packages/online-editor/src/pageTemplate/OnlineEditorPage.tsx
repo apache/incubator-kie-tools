@@ -18,8 +18,6 @@
  */
 
 import { Page } from "@patternfly/react-core/dist/js/components/Page";
-import { PageHeaderToolsItem } from "@patternfly/react-core/deprecated";
-
 import * as React from "react";
 import { useRoutes } from "../navigation/Hooks";
 import { useNavigate } from "react-router";
@@ -45,7 +43,7 @@ export function OnlineEditorPage(props: { children?: React.ReactNode; onKeyDown?
       header={
         <Masthead aria-label={"Page header"} display={{ default: "inline" }}>
           <MastheadMain style={{ justifyContent: "space-between" }}>
-            <PageHeaderToolsItem className={"kie-sandbox--logo"}>
+            <div className={"kie-sandbox--logo"}>
               <Flex
                 justifyContent={{ default: "justifyContentFlexEnd" }}
                 flexWrap={{ default: "nowrap" }}
@@ -60,7 +58,7 @@ export function OnlineEditorPage(props: { children?: React.ReactNode; onKeyDown?
                 </MastheadBrand>
                 <AboutButton />
               </Flex>
-            </PageHeaderToolsItem>
+            </div>
           </MastheadMain>
           <MastheadContent>
             <Toolbar isStatic>

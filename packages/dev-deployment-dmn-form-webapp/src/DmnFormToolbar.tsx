@@ -24,11 +24,12 @@ import { Brand } from "@patternfly/react-core/dist/js/components/Brand";
 import { Dropdown, DropdownItem, DropdownList } from "@patternfly/react-core/dist/js/components/Dropdown";
 import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import {
-  PageHeader,
-  PageHeaderTools,
-  PageHeaderToolsGroup,
-  PageHeaderToolsItem,
-} from "@patternfly/react-core/deprecated";
+  Masthead,
+  MastheadBrand,
+  MastheadContent,
+  MastheadMain,
+} from "@patternfly/react-core/dist/js/components/Masthead";
+import { Toolbar, ToolbarContent, ToolbarGroup, ToolbarItem } from "@patternfly/react-core/dist/js/components/Toolbar";
 import { Text, TextContent, TextVariants } from "@patternfly/react-core/dist/js/components/Text";
 import { Tooltip } from "@patternfly/react-core/dist/js/components/Tooltip";
 import { EllipsisVIcon } from "@patternfly/react-icons/dist/js/icons/ellipsis-v-icon";
@@ -134,153 +135,120 @@ export function DmnFormToolbar(props: Props) {
   );
 
   return (
-    <PageHeader
-      logo={
-        <Flex alignItems={{ default: "alignItemsCenter" }}>
-          <FlexItem style={{ display: "flex", alignItems: "center" }}>
-            <Brand src={routes.static.images.appLogoReverse.path({})} alt={"Logo"} heights={{ default: "38px" }}>
-              <source srcSet={routes.static.images.appLogoReverse.path({})} />
-            </Brand>
-          </FlexItem>
-          <FlexItem style={{ display: "flex", alignItems: "center" }}>
-            <TextContent>
-              &nbsp;&nbsp;
-              <Text component={TextVariants.small} style={{ display: "inline" }}>
-                <i>Dev Deployments</i>
-              </Text>
-            </TextContent>
-          </FlexItem>
-        </Flex>
-      }
-      headerTools={
-        <PageHeaderTools>
-          <PageHeaderToolsGroup>
-            <PageHeaderToolsItem
-              visibility={{
-                default: "hidden",
-                "2xl": "visible",
-                xl: "visible",
-                lg: "hidden",
-                md: "hidden",
-                sm: "hidden",
-              }}
-            >
-              {app.data!.forms.length === 1 && (
-                <Text data-testid={"text-model-name"} className="kogito--dmn-form__toolbar-model-name">
-                  {props.modelName && truncateText(props.modelName)}
+    <Masthead className={"kogito--dmn-form__toolbar"} aria-label={"Page header"} display={{ default: "inline" }}>
+      <MastheadMain>
+        <MastheadBrand style={{ textDecoration: "none" }}>
+          <Flex alignItems={{ default: "alignItemsCenter" }}>
+            <FlexItem style={{ display: "flex", alignItems: "center" }}>
+              <Brand src={routes.static.images.appLogoReverse.path({})} alt={"Logo"} heights={{ default: "38px" }}>
+                <source srcSet={routes.static.images.appLogoReverse.path({})} />
+              </Brand>
+            </FlexItem>
+            <FlexItem style={{ display: "flex", alignItems: "center" }}>
+              <TextContent>
+                &nbsp;&nbsp;
+                <Text component={TextVariants.small} style={{ display: "inline" }}>
+                  <i>Dev Deployments</i>
                 </Text>
-              )}
-              {app.data!.forms.length > 1 && (
+              </TextContent>
+            </FlexItem>
+          </Flex>
+        </MastheadBrand>
+      </MastheadMain>
+      <MastheadContent>
+        <Toolbar isStatic>
+          <ToolbarContent>
+            <ToolbarItem
+              visibility={{ default: "hidden", xl: "visible", "2xl": "visible" }}
+              style={{ flexGrow: 1, justifyContent: "center" }}
+            >
+              {disclaimer}
+            </ToolbarItem>
+            <ToolbarGroup align={{ default: "alignRight" }}>
+              <ToolbarItem visibility={{ default: "hidden", xl: "visible", "2xl": "visible" }}>
+                {app.data!.forms.length === 1 && (
+                  <Text data-testid={"text-model-name"} className="kogito--dmn-form__toolbar-model-name">
+                    {props.modelName && truncateText(props.modelName)}
+                  </Text>
+                )}
+                {app.data!.forms.length > 1 && (
+                  <Dropdown
+                    onSelect={() => setModelDropdownOpen(false)}
+                    onOpenChange={setModelDropdownOpen}
+                    isPlain={true}
+                    toggle={(toggleRef) => (
+                      <MenuToggle
+                        ref={toggleRef}
+                        id="dmn-dev-deployment-form-toolbar-model-dropdown-button"
+                        isExpanded={modelDropdownOpen}
+                        onClick={() => setModelDropdownOpen((prev) => !prev)}
+                        data-testid="dmn-dev-deployment-form-toolbar-model-dropdown-button"
+                      >
+                        {props.modelName && truncateText(props.modelName)}
+                      </MenuToggle>
+                    )}
+                    isOpen={modelDropdownOpen}
+                    popperProps={{ position: "right" }}
+                  >
+                    <DropdownList>{modelDropdownItems}</DropdownList>
+                  </Dropdown>
+                )}
+              </ToolbarItem>
+              <ToolbarItem visibility={{ default: "visible", xl: "hidden", "2xl": "hidden" }}>{disclaimer}</ToolbarItem>
+              <ToolbarItem visibility={{ default: "hidden", xl: "visible", "2xl": "visible" }}>
                 <Dropdown
-                  onSelect={() => setModelDropdownOpen(false)}
-                  onOpenChange={setModelDropdownOpen}
-                  isPlain={true}
+                  onSelect={() => setLgKebabOpen(false)}
+                  onOpenChange={setLgKebabOpen}
                   toggle={(toggleRef) => (
                     <MenuToggle
                       ref={toggleRef}
-                      id="dmn-dev-deployment-form-toolbar-model-dropdown-button"
-                      isExpanded={modelDropdownOpen}
-                      onClick={() => setModelDropdownOpen((prev) => !prev)}
-                      data-testid="dmn-dev-deployment-form-toolbar-model-dropdown-button"
+                      data-testid={"view-kebab"}
+                      className={"kogito--dmn-form__toolbar-icon-button"}
+                      id={"view-id-lg"}
+                      variant="plain"
+                      isExpanded={isLgKebabOpen}
+                      onClick={() => setLgKebabOpen((prev) => !prev)}
+                      ouiaId="toolbar-button"
                     >
-                      {props.modelName && truncateText(props.modelName)}
+                      <EllipsisVIcon />
                     </MenuToggle>
                   )}
-                  isOpen={modelDropdownOpen}
+                  isOpen={isLgKebabOpen}
+                  isPlain={true}
                   popperProps={{ position: "right" }}
                 >
-                  <DropdownList>{modelDropdownItems}</DropdownList>
+                  <DropdownList>{dropdownItems("lg")}</DropdownList>
                 </Dropdown>
-              )}
-            </PageHeaderToolsItem>
-          </PageHeaderToolsGroup>
-          <PageHeaderToolsGroup>
-            <PageHeaderToolsItem
-              visibility={{
-                default: "visible",
-                "2xl": "hidden",
-                xl: "hidden",
-                lg: "visible",
-                md: "visible",
-                sm: "visible",
-              }}
-            >
-              {disclaimer}
-            </PageHeaderToolsItem>
-            <PageHeaderToolsItem
-              visibility={{
-                default: "hidden",
-                "2xl": "visible",
-                xl: "visible",
-                lg: "hidden",
-                md: "hidden",
-                sm: "hidden",
-              }}
-            >
-              <Dropdown
-                onSelect={() => setLgKebabOpen(false)}
-                onOpenChange={setLgKebabOpen}
-                toggle={(toggleRef) => (
-                  <MenuToggle
-                    ref={toggleRef}
-                    data-testid={"view-kebab"}
-                    className={"kogito--dmn-form__toolbar-icon-button"}
-                    id={"view-id-lg"}
-                    variant="plain"
-                    isExpanded={isLgKebabOpen}
-                    onClick={() => setLgKebabOpen((prev) => !prev)}
-                    ouiaId="toolbar-button"
-                  >
-                    <EllipsisVIcon />
-                  </MenuToggle>
-                )}
-                isOpen={isLgKebabOpen}
-                isPlain={true}
-                popperProps={{ position: "right" }}
-              >
-                <DropdownList>{dropdownItems("lg")}</DropdownList>
-              </Dropdown>
-            </PageHeaderToolsItem>
-            <PageHeaderToolsItem
-              visibility={{
-                default: "visible",
-                "2xl": "hidden",
-                xl: "hidden",
-                lg: "visible",
-                md: "visible",
-                sm: "visible",
-              }}
-            >
-              <Dropdown
-                onSelect={() => setSmKebabOpen(false)}
-                onOpenChange={setSmKebabOpen}
-                toggle={(toggleRef) => (
-                  <MenuToggle
-                    ref={toggleRef}
-                    data-testid={"kebab-sm"}
-                    className={"kogito--dmn-form__toolbar-icon-button"}
-                    id={"kebab-id-sm"}
-                    variant="plain"
-                    isExpanded={isSmKebabOpen}
-                    onClick={() => setSmKebabOpen((prev) => !prev)}
-                    ouiaId="small-toolbar-button"
-                  >
-                    <EllipsisVIcon />
-                  </MenuToggle>
-                )}
-                isOpen={isSmKebabOpen}
-                isPlain={true}
-                popperProps={{ position: "right" }}
-              >
-                <DropdownList>{dropdownItems("sm")}</DropdownList>
-              </Dropdown>
-            </PageHeaderToolsItem>
-          </PageHeaderToolsGroup>
-        </PageHeaderTools>
-      }
-      topNav={disclaimer}
-      className={"kogito--dmn-form__toolbar"}
-      aria-label={"Page header"}
-    />
+              </ToolbarItem>
+              <ToolbarItem visibility={{ default: "visible", xl: "hidden", "2xl": "hidden" }}>
+                <Dropdown
+                  onSelect={() => setSmKebabOpen(false)}
+                  onOpenChange={setSmKebabOpen}
+                  toggle={(toggleRef) => (
+                    <MenuToggle
+                      ref={toggleRef}
+                      data-testid={"kebab-sm"}
+                      className={"kogito--dmn-form__toolbar-icon-button"}
+                      id={"kebab-id-sm"}
+                      variant="plain"
+                      isExpanded={isSmKebabOpen}
+                      onClick={() => setSmKebabOpen((prev) => !prev)}
+                      ouiaId="small-toolbar-button"
+                    >
+                      <EllipsisVIcon />
+                    </MenuToggle>
+                  )}
+                  isOpen={isSmKebabOpen}
+                  isPlain={true}
+                  popperProps={{ position: "right" }}
+                >
+                  <DropdownList>{dropdownItems("sm")}</DropdownList>
+                </Dropdown>
+              </ToolbarItem>
+            </ToolbarGroup>
+          </ToolbarContent>
+        </Toolbar>
+      </MastheadContent>
+    </Masthead>
   );
 }
