@@ -17,14 +17,6 @@
  * under the License.
  */
 
-.pf-v5-c-page__header {
-  /* this adjusts the max specifically for our logo */
-  --pf-v5-c-page__header-brand-link--c-brand--MaxHeight: 39px;
-}
-.pf-v5-c-page__header-brand-link {
-  text-decoration: none;
-}
-
 .kogito--alert-container {
   position: fixed;
   display: flex;
@@ -36,8 +28,7 @@
 }
 
 .kogito--dmn-form__toolbar {
-  --pf-v5-c-page__header--BackgroundColor: var(--pf-v5-global--palette--blue-600);
-  --pf-v5-c-page__header-nav--BackgroundColor: var(--pf-v5-global--palette--blue-600);
+  --pf-v5-c-masthead--BackgroundColor: var(--pf-v5-global--palette--blue-600);
 }
 
 .kogito--dmn-form__toolbar-logo {
@@ -70,7 +61,7 @@
 }
 
 .kogito--dmn-form__toolbar-title {
-  background-color: var(--pf-v5-c-page__header-nav--BackgroundColor);
+  background-color: var(--pf-v5-global--palette--blue-600);
   color: var(--pf-v5-global--Color--light-100);
   font-size: var(--pf-v5-global--FontSize--xl);
   font-weight: bold;
@@ -79,16 +70,6 @@
 }
 
 @media screen and (min-width: 1200px) {
-  .kogito--dmn-form__toolbar {
-    --pf-v5-c-page__header--MinHeight: unset;
-  }
-
-  .kogito--dmn-form__toolbar .pf-v5-c-page__header-nav {
-    align-self: center;
-    justify-content: center;
-    height: 100%;
-  }
-
   .kogito--dmn-form__toolbar-title {
     font-size: var(--pf-v5-global--FontSize--xl);
   }
@@ -100,10 +81,6 @@
 }
 
 @media screen and (min-width: 0px) and (max-width: 1200px) {
-  .kogito--dmn-form__toolbar .pf-v5-c-page__header-nav {
-    display: none;
-  }
-
   .kogito--dmn-form__toolbar-title {
     font-size: var(--pf-v5-global--FontSize--sm);
   }
