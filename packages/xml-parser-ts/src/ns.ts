@@ -32,6 +32,12 @@ export function getNsDeclarationPropName({
     if (instanceNsKey === undefined) {
       throw new Error(`DMN MARSHALLER: Can't find namespace declaration for '${namespace}'`);
     }
+
+    // Never replace an existing binding. Pick another free prefix when the preferred one is taken.
+    if (atInstanceNs.get(instanceNsKey)) {
+      const prefix = getAvailableNsPrefix(instanceNsKey.slice(0, -1), (candidate) => atInstanceNs.has(`${candidate}:`));
+      instanceNsKey = `${prefix}:`;
+    }
   }
 
   if (instanceNsKey === "") {
@@ -39,4 +45,18 @@ export function getNsDeclarationPropName({
   } else {
     return `@_xmlns:${instanceNsKey.split(":")[0]}`;
   }
+}
+
+/**
+ * Returns the first free namespace prefix derived from `preferredPrefix` by appending a number.
+ * E.g. "kie" => "kie1", "kie2", ...
+ * The default (empty) prefix falls back to "ns1", "ns2", ...
+ */
+export function getAvailableNsPrefix(preferredPrefix: string, isTaken: (prefix: string) => boolean): string {
+  const base = preferredPrefix || "ns";
+  let i = 1;
+  while (isTaken(`${base}${i}`)) {
+    i++;
+  }
+  return `${base}${i}`;
 }

@@ -20,6 +20,7 @@
 import {
   Meta,
   XmlParserTs,
+  XmlParserTsRootElementBaseType,
   domParser,
   getInstanceNs,
   getInstanceNsFromJson,
@@ -83,7 +84,7 @@ import { DMN14__tDefinitions } from "./schemas/dmn-1_4/ts-gen/types";
 import { DMN15__tDefinitions } from "./schemas/dmn-1_5/ts-gen/types";
 import { DMN16__tDefinitions } from "./schemas/dmn-1_6/ts-gen/types";
 import { ns as kie10ns } from "./schemas/kie-1_0/ts-gen/meta";
-import { KIE_NS, LEGACY_KIE_NS__PRE_GWT_REMOVAL } from "./kie-extensions";
+import { KIE_NS, LEGACY_KIE_NAMESPACES, LEGACY_KIE_NS__PRE_GWT_REMOVAL } from "./kie-extensions";
 import {
   DMNDI15__DMNShape,
   DMNDI15__DMNEdge,
@@ -211,6 +212,26 @@ export type DmnMarshaller16 = DmnMarshallerBase & {
   version: "1.6";
 };
 
+/**
+ * Keeps migrating legacy KIE extension namespaces declared on the `kie` prefix to the current KIE namespace.
+ * Any other namespace bound to `kie` is preserved by the XML builder.
+ */
+function withLegacyKieNsMigration<T extends { definitions: XmlParserTsRootElementBaseType }>(
+  parser: XmlParserTs<T>
+): XmlParserTs<T> {
+  return {
+    parse: parser.parse,
+    build: ({ json, instanceNs }) => {
+      const kieNs = kie10ns.get("")!;
+      const declared = json.definitions?.["@_xmlns:kie"];
+      if (declared !== undefined && LEGACY_KIE_NAMESPACES.has(declared) && instanceNs.get(kieNs) === undefined) {
+        json = { ...json, definitions: { ...json.definitions, "@_xmlns:kie": kieNs } };
+      }
+      return parser.build({ json, instanceNs });
+    },
+  };
+}
+
 export const DMN_PARSERS: Record<DmnVersions, XmlParserTs<any>> = {
   "1.0": getParser<{ [dmn10root.element]: DMN10__tDefinitions }>({
     ns: dmn10ns,
@@ -226,41 +247,51 @@ export const DMN_PARSERS: Record<DmnVersions, XmlParserTs<any>> = {
     elements: dmn11elements,
     root: dmn11root,
   }),
-  "1.2": getParser<{ [dmn12root.element]: DMN12__tDefinitions }>({
-    ns: dmn12ns,
-    meta: dmn12meta,
-    subs: dmn12subs,
-    elements: dmn12elements,
-    root: dmn12root,
-  }),
-  "1.3": getParser<{ [dmn13root.element]: DMN13__tDefinitions }>({
-    ns: dmn13ns,
-    meta: dmn13meta,
-    subs: dmn13subs,
-    elements: dmn13elements,
-    root: dmn13root,
-  }),
-  "1.4": getParser<{ [dmn14root.element]: DMN14__tDefinitions }>({
-    ns: dmn14ns,
-    meta: dmn14meta,
-    subs: dmn14subs,
-    elements: dmn14elements,
-    root: dmn14root,
-  }),
-  "1.5": getParser<{ [dmn15root.element]: DMN15__tDefinitions }>({
-    ns: dmn15ns,
-    meta: dmn15meta,
-    subs: dmn15subs,
-    elements: dmn15elements,
-    root: dmn15root,
-  }),
-  "1.6": getParser<{ [dmn16root.element]: DMN16__tDefinitions }>({
-    ns: dmn16ns,
-    meta: dmn16meta,
-    subs: dmn16subs,
-    elements: dmn16elements,
-    root: dmn16root,
-  }),
+  "1.2": withLegacyKieNsMigration(
+    getParser<{ [dmn12root.element]: DMN12__tDefinitions }>({
+      ns: dmn12ns,
+      meta: dmn12meta,
+      subs: dmn12subs,
+      elements: dmn12elements,
+      root: dmn12root,
+    })
+  ),
+  "1.3": withLegacyKieNsMigration(
+    getParser<{ [dmn13root.element]: DMN13__tDefinitions }>({
+      ns: dmn13ns,
+      meta: dmn13meta,
+      subs: dmn13subs,
+      elements: dmn13elements,
+      root: dmn13root,
+    })
+  ),
+  "1.4": withLegacyKieNsMigration(
+    getParser<{ [dmn14root.element]: DMN14__tDefinitions }>({
+      ns: dmn14ns,
+      meta: dmn14meta,
+      subs: dmn14subs,
+      elements: dmn14elements,
+      root: dmn14root,
+    })
+  ),
+  "1.5": withLegacyKieNsMigration(
+    getParser<{ [dmn15root.element]: DMN15__tDefinitions }>({
+      ns: dmn15ns,
+      meta: dmn15meta,
+      subs: dmn15subs,
+      elements: dmn15elements,
+      root: dmn15root,
+    })
+  ),
+  "1.6": withLegacyKieNsMigration(
+    getParser<{ [dmn16root.element]: DMN16__tDefinitions }>({
+      ns: dmn16ns,
+      meta: dmn16meta,
+      subs: dmn16subs,
+      elements: dmn16elements,
+      root: dmn16root,
+    })
+  ),
 };
 
 const FEEL_NS = "feel:";
@@ -454,7 +485,9 @@ export function getMarshaller<V extends DmnMarshallerVersions>(
   const upgradedXml = parserForUpgradedJson.build({ json: upgradedJson as any, instanceNs: upgradedInstanceNs });
 
   // Generate the marshaller based on the upgraded XML, as if the caller had done it themself.
-  const upgradedMarshaller = getMarshallerForFixedVersion(domParser.getDomDocument(upgradedXml), upgradedInstanceNs);
+  // The instance NS is read back from the upgraded XML so that prefixes added by the builder are known.
+  const upgradedDomdoc = domParser.getDomDocument(upgradedXml);
+  const upgradedMarshaller = getMarshallerForFixedVersion(upgradedDomdoc, getInstanceNs(upgradedDomdoc));
 
   return {
     ...(upgradedMarshaller as InternalDmnMarshaller<V>),
@@ -601,6 +634,23 @@ const kieLegacyNs = new Map([
   [LEGACY_KIE_NS__PRE_GWT_REMOVAL, "kie:"],
 ]);
 
+function getKieNsDeclarationPropName(
+  instanceNs: Map<string, string>,
+  namespace: string,
+  fallingBackToNs: Map<string, string>
+): "@_xmlns" | `@_xmlns:${string}` {
+  const declaredOnKie = instanceNs.get(KIE_NS);
+  if (
+    instanceNs.get(namespace) === undefined &&
+    declaredOnKie !== undefined &&
+    (declaredOnKie === kie10ns.get("")! || LEGACY_KIE_NAMESPACES.has(declaredOnKie))
+  ) {
+    return "@_xmlns:kie";
+  }
+
+  return getNsDeclarationPropName({ namespace, atInstanceNs: instanceNs, fallingBackToNs });
+}
+
 ////////////////////////
 // DMN 1.0 TO DMN 1.1 //
 ////////////////////////
@@ -643,13 +693,8 @@ export function upgrade12to13(dmn12: { definitions: DMN12__tDefinitions }): { de
   ] = dmn13ns.get("dmndi:")!;
 
   // Upgrade or add KIE namespace if not there yet
-  dmn12.definitions[
-    getNsDeclarationPropName({
-      namespace: LEGACY_KIE_NS__PRE_GWT_REMOVAL,
-      atInstanceNs: instanceNs,
-      fallingBackToNs: kieLegacyNs,
-    })
-  ] = kie10ns.get("")!;
+  dmn12.definitions[getKieNsDeclarationPropName(instanceNs, LEGACY_KIE_NS__PRE_GWT_REMOVAL, kieLegacyNs)] =
+    kie10ns.get("")!;
 
   // Upgrade FEEL namespace
   dmn12.definitions[
@@ -706,13 +751,8 @@ export function upgrade13to14(dmn13: { definitions: DMN13__tDefinitions }): { de
   ] = FEEL_NAMESPACES["1.4"];
 
   // Add KIE namespace if not there yet.
-  dmn13.definitions[
-    getNsDeclarationPropName({
-      namespace: kie10ns.get("")!,
-      atInstanceNs: instanceNs,
-      fallingBackToNs: kie10nsRelativeToDmns,
-    })
-  ] = kie10ns.get("")!;
+  dmn13.definitions[getKieNsDeclarationPropName(instanceNs, kie10ns.get("")!, kie10nsRelativeToDmns)] =
+    kie10ns.get("")!;
 
   if (dmn13.definitions["@_typeLanguage"] === FEEL_NAMESPACES["1.3"]) {
     dmn13.definitions["@_typeLanguage"] = FEEL_NAMESPACES["1.4"];
@@ -760,13 +800,8 @@ export function upgrade14to15(dmn14: { definitions: DMN14__tDefinitions }): { de
   ] = FEEL_NAMESPACES["1.5"];
 
   // Add KIE namespace if not there yet.
-  dmn14.definitions[
-    getNsDeclarationPropName({
-      namespace: kie10ns.get("")!,
-      atInstanceNs: instanceNs,
-      fallingBackToNs: kie10nsRelativeToDmns,
-    })
-  ] = kie10ns.get("")!;
+  dmn14.definitions[getKieNsDeclarationPropName(instanceNs, kie10ns.get("")!, kie10nsRelativeToDmns)] =
+    kie10ns.get("")!;
 
   if (dmn14.definitions["@_typeLanguage"] === FEEL_NAMESPACES["1.4"]) {
     dmn14.definitions["@_typeLanguage"] = FEEL_NAMESPACES["1.5"];
@@ -815,13 +850,8 @@ export function upgrade15to16(dmn15: { definitions: DMN15__tDefinitions }): { de
   ] = FEEL_NAMESPACES["1.6"];
 
   // Add KIE namespace if not there yet.
-  dmn15.definitions[
-    getNsDeclarationPropName({
-      namespace: kie10ns.get("")!,
-      atInstanceNs: instanceNs,
-      fallingBackToNs: kie10nsRelativeToDmns,
-    })
-  ] = kie10ns.get("")!;
+  dmn15.definitions[getKieNsDeclarationPropName(instanceNs, kie10ns.get("")!, kie10nsRelativeToDmns)] =
+    kie10ns.get("")!;
 
   if (dmn15.definitions["@_typeLanguage"] === FEEL_NAMESPACES["1.5"]) {
     dmn15.definitions["@_typeLanguage"] = FEEL_NAMESPACES["1.6"];
