@@ -147,7 +147,7 @@ first_kie_section=$(awk '/END OF TERMS AND CONDITIONS/ {e=1} e && /^for / {print
 awk 'BEGIN { RS = ""; ORS = "\n\n" }
      FNR == 1 { f++ }
      { p = $0; gsub(/[ \t]+\n/, "\n", p); gsub(/[ \t]+$/, "", p) }
-     f == 1 { seen[p] = 1; print p; next }
+     f == 1 { sub(/ kie-dmn\//, " incubator-kie/kie-dmn/", p); seen[p] = 1; print p; next }
      !(p in seen) { print p }' "$KIE_DIR/NOTICE" "$TOOLS_DIR/NOTICE" > "$STAGE/NOTICE"
 
 cp "$TOOLS_DIR/DISCLAIMER" "$STAGE/DISCLAIMER"
@@ -179,13 +179,17 @@ Requirements
   - Maven $MAVEN_VERSION
   - Node.js $NODE_VERSION (24 or newer)
   - pnpm $PNPM_VERSION
-  - Docker or Podman, only to build the container images of incubator-kie-tools
+  - Docker with a running daemon for the default Java build and Tools container images
 
 1. incubator-kie
 ----------------
 
   cd incubator-kie
   mvn clean install -DskipTests
+
+To build the Java modules without Docker, skip tests and disable container image builds:
+
+  mvn clean install -DskipTests -Dquarkus.container-image.build=false
 
 See incubator-kie/docs/BUILDING.md for build flags and test profiles.
 

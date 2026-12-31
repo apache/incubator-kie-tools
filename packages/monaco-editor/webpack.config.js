@@ -7,6 +7,8 @@ const webpack = require(
   require.resolve("webpack", { paths: [path.dirname(require.resolve("webpack-cli/package.json"))] })
 );
 
+const BundleLicensesPlugin = require("../webpack-base/BundleLicensesPlugin");
+
 module.exports = {
   entry: {
     "monaco.min": "./src/monaco.min.ts",
@@ -34,6 +36,7 @@ module.exports = {
     ],
   },
   plugins: [
+    new BundleLicensesPlugin(),
     new webpack.optimize.LimitChunkCountPlugin({
       maxChunks: 1,
     }),
