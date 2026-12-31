@@ -40,3 +40,16 @@ if (env.properties.setQuarkusVersion.skip !== "true") {
     value: env.versions.quarkus,
   });
 }
+
+// pnpm isolated mode does not create a self-referential symlink in
+// packages/maven-base/node_modules/@kie-tools/maven-base/ because a package
+// cannot declare itself as a dependency. maven-artifact-plugin's check-buildplan
+// goal looks for not-reproducible-plugins.properties via that path. Create the
+// symlink manually so the path resolves correctly.
+const path = require("path");
+const fs = require("fs");
+const selfLink = path.join(__dirname, "node_modules", "@kie-tools", "maven-base");
+if (!fs.existsSync(selfLink)) {
+  fs.mkdirSync(path.dirname(selfLink), { recursive: true });
+  fs.symlinkSync(__dirname, selfLink);
+}

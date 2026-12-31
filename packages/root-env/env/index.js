@@ -58,6 +58,11 @@ module.exports = composeEnv([], {
       default: `${false}`,
       description: "Enables/disables building container images during the build.",
     },
+    KIE_TOOLS_BUILD__quarkusBuild: {
+      default: `${true}`,
+      description:
+        "Enables/disables Quarkus augmentation (quarkus:build goal) during build:prod. Set to false for compile-only CI environments where Quarkus deployment JARs are unavailable.",
+    },
     KIE_TOOLS_BUILD__buildExamples: {
       default: `${false}`,
       description: "Enables/disables building example packages during the build.",
@@ -74,7 +79,7 @@ module.exports = composeEnv([], {
     },
     /* (begin) This part of the file is referenced in `scripts/update-kogito-version` */
     KOGITO_RUNTIME_version: {
-      default: "999-20261203-local",
+      default: "10.3.0",
       description: "Kogito version to be used on dependency declaration.",
     },
     /* (end) */
@@ -103,6 +108,9 @@ module.exports = composeEnv([], {
       },
       containerImages: {
         build: str2bool(getOrDefault(this.vars.KIE_TOOLS_BUILD__buildContainerImages)),
+      },
+      quarkus: {
+        build: str2bool(getOrDefault(this.vars.KIE_TOOLS_BUILD__quarkusBuild)),
       },
       examples: {
         build: str2bool(getOrDefault(this.vars.KIE_TOOLS_BUILD__buildExamples)),
