@@ -18,6 +18,7 @@
  */
 
 const path = require("path");
+const BundleLicensesPlugin = require("./BundleLicensesPlugin");
 const webpackBaseEnv = require("./env");
 
 module.exports = (webpackEnv) => {
@@ -63,6 +64,7 @@ module.exports = (webpackEnv) => {
 
   return {
     mode,
+    plugins: [new BundleLicensesPlugin()],
     optimization: {
       minimize,
     },

@@ -17,15 +17,19 @@ incorporated by reference to its URL) is reproduced at the end of this file.
 1. JavaScript components (web applications, Chrome and VS Code extensions, standalone editors)
 ------------------------------------------------------------------------------------
 
+#@section elk
 Eclipse Public License - v 2.0 (EPL-2.0)
     elkjs (https://github.com/kieler/elkjs)                 Copyright (c) Kiel University and others
     Bundled by the DMN editor.
     Source code: https://github.com/kieler/elkjs and https://github.com/eclipse/elk
 
+#@section js
 MIT License
     PatternFly React (@patternfly/react-core, react-icons, react-styles, react-table, react-tokens)
                                                             Copyright (c) 2019 Red Hat, Inc.
+#@section codicons,fontawesome
     Monaco Editor (monaco-editor)                           Copyright (c) 2016 - present Microsoft Corporation
+#@section js
     React, React DOM (react, react-dom)                     Copyright (c) Facebook, Inc. and its affiliates
     Lodash (lodash)                                         Copyright OpenJS Foundation and other contributors
                                                             (based on Underscore.js, copyright Jeremy Ashkenas,
@@ -42,20 +46,36 @@ SIL Open Font License, Version 1.1 (OFL-1.1)
     Red Hat Display, Red Hat Text and Red Hat Mono fonts (shipped with PatternFly)
                                                             Copyright 2021 The Red Hat Project Authors
                                                             (https://github.com/RedHatOfficial/RedHatFont)
+#@section fontawesome
     Font Awesome Free 5 webfont, fa-solid-900 (shipped with PatternFly)
                                                             Copyright (c) Fonticons, Inc. (https://fontawesome.com)
                                                             (Font Awesome Free: fonts OFL-1.1, icons CC-BY-4.0,
                                                             code MIT; https://fontawesome.com/license/free)
 
+#@section codicons
 Creative Commons Attribution 4.0 International (CC-BY-4.0)
     Codicons icon font, codicon.ttf (bundled with monaco-editor)
                                                             Copyright (c) Microsoft Corporation
                                                             (https://github.com/microsoft/vscode-codicons)
     License: https://creativecommons.org/licenses/by/4.0/legalcode
 
-Other JavaScript dependencies bundled by webpack carry their own "*.js.LICENSE.txt" files
-next to the bundles; those files remain applicable.
+#@section js,chrome,drl,ext
+For the component names, versions, licenses and notices of bundled JavaScript
+dependencies, see the corresponding *.js.LICENSE.txt files alongside the bundles.
 
+
+#@section lightningfs
+MIT License
+    @kie-tools/kie-sandbox-fs (adapted from @isomorphic-git/lightning-fs)
+                                                            Copyright (c) 2018 wmhilton
+
+#@section uniforms
+MIT License
+    uniforms-bridge-json-schema (pathToName)                Copyright (c) 2016-2019 Vazco
+
+#@section typeahead
+MIT License
+    PatternFly React typeahead example                      Copyright (c) 2019 Red Hat, Inc.
 
 #@section chrome
 1. JavaScript components of the Chrome extension (content script bundled in the extension ZIP)
@@ -150,9 +170,6 @@ Mozilla Public License, version 2.0 (MPL-2.0)
     net.sf.saxon.Saxon-HE-12.10.jar                        (https://www.saxonica.com/)
     Source code: https://github.com/Saxonica/Saxon-HE
 
-GNU General Public License v2 with the Classpath Exception (GPL-2.0-only WITH Classpath-exception-2.0)
-    io.smallrye.classfile.jdk-classfile-backport-26.jar
-
 Eclipse Distribution License - v 1.0 (BSD-3-Clause; copyright holder: Eclipse Foundation, Inc.)
     jakarta.activation.jakarta.activation-api-2.1.4.jar
     jakarta.xml.bind.jakarta.xml.bind-api-4.0.4.jar
@@ -161,7 +178,7 @@ BSD-3-Clause License
     com.google.protobuf.protobuf-java-3.25.5.jar, protobuf-java-util-3.25.5.jar
     com.thoughtworks.xstream.xstream-1.4.21.jar
     org.antlr.antlr-runtime-3.5.2.jar, antlr4-runtime-4.13.2.jar
-    org.ow2.asm.asm-9.11.1.jar, asm-tree-9.11.1.jar, asm-analysis-9.11.1.jar, asm-util-9.11.1.jar
+    org.ow2.asm.asm-9.11.1.jar
     org.jpmml.pmml-model-1.6.4.jar
 
 BSD-2-Clause License
@@ -234,6 +251,8 @@ Mozilla Public License, version 2.0 (MPL-2.0)
 
 GNU General Public License v2 with the Classpath Exception (GPL-2.0-only WITH Classpath-exception-2.0)
     io.smallrye.classfile:jdk-classfile-backport:26
+    Project: https://github.com/smallrye/jdk-classfile-backport
+    Source: https://repo.maven.apache.org/maven2/io/smallrye/classfile/jdk-classfile-backport/26/jdk-classfile-backport-26-sources.jar
 
 Eclipse Distribution License - v 1.0 (BSD-3-Clause; copyright holder: Eclipse Foundation, Inc.)
     jakarta.activation:jakarta.activation-api:2.1.4
@@ -292,7 +311,7 @@ Third-party DTDs, entity sets and schemas in org.xmlresolver:xmlresolver:5.3.3:d
 LICENSE TEXTS
 ------------------------------------------------------------------------------------
 
-#@section js,drl,ext,quarkus,chrome
+#@section js,drl,ext,quarkus,chrome,uniforms,typeahead,lightningfs
 ====================================================================================
 MIT License
 
@@ -475,7 +494,7 @@ written prior permission. Title to copyright in this work will at all
 times remain with copyright holders.
 
 
-#@section js,drl,ext,quarkus
+#@section elk,drl,ext,quarkus
 ====================================================================================
 Eclipse Public License - v 2.0 (EPL-2.0)
 (applies to the EPL-2.0 components listed above)
@@ -1265,7 +1284,7 @@ Everyone is permitted to copy and distribute copies of this Agreement, but in or
 This Agreement is governed by the laws of the State of New York and the intellectual property laws of the United States of America. No party to this Agreement will bring a legal action under this Agreement more than one year after the cause of action arose. Each party waives its rights to a jury trial in any resulting litigation.
 
 
-#@section ext,quarkus
+#@section quarkus
 ====================================================================================
 GNU General Public License, version 2 (GPL-2.0-only) with the Classpath Exception
 (applies to io.smallrye.classfile.jdk-classfile-backport)
@@ -1401,8 +1420,7 @@ As a special exception, the copyright holders of this library give you permissio
 ====================================================================================
 SIL Open Font License, Version 1.1 (OFL-1.1)
 (applies to the Red Hat Display, Red Hat Text and Red Hat Mono fonts;
-Copyright 2021 The Red Hat Project Authors (https://github.com/RedHatOfficial/RedHatFont),
-and to the Font Awesome Free webfont; Copyright (c) Fonticons, Inc. (https://fontawesome.com))
+Copyright 2021 The Red Hat Project Authors (https://github.com/RedHatOfficial/RedHatFont))
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007

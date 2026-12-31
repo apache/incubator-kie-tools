@@ -20,7 +20,7 @@
   ],
   "scripts": {
     "build:codegen": "pnpm build:codegen:bpmn20 && pnpm build:codegen:drools10",
-    "build:codegen:bpmn20": "xml-parser-ts-codegen ./src/schemas/bpmn-2_0/BPMN20.xsd definitions",
+    "build:codegen:bpmn20": "node scripts/generate.js",
     "build:codegen:drools10": "xml-parser-ts-codegen ./src/schemas/drools-1_0/drools.xsd global",
     "build:dev": "rimraf dist && pnpm build:codegen && tsc -p tsconfig.json",
     "build:prod": "pnpm lint && rimraf dist && pnpm build:codegen && tsc -p tsconfig.json && pnpm test",
@@ -45,6 +45,7 @@
     "jest": "^29.7.0",
     "jest-junit": "^17.0.0",
     "jest-when": "^3.6.0",
+    "jsdom": "22.1.0",
     "rimraf": "^3.0.2",
     "ts-jest": "^29.1.5",
     "typescript": "^5.9.3"

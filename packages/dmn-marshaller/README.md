@@ -27,6 +27,14 @@ Features include:
 
 ---
 
+### Generating types from source
+
+Run `pnpm build:codegen` from this package after building the XML parser and its code generator.
+The first run downloads the schemas from `www.omg.org`. If the download fails, the build tries
+[omg-dmn-taskforce/omg-dmn-spec](https://github.com/omg-dmn-taskforce/omg-dmn-spec). Both sources must match the same SHA-256 checksums.
+Later runs reuse verified files in `target/omg`. Compatibility changes are applied under `target/schemas`
+during generation. Only the generated TypeScript goes into `src/schemas` for these models.
+
 ### Usage
 
 ```ts
