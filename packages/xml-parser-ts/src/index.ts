@@ -180,7 +180,8 @@ export function getParser<T extends object>(args: {
     build: ({ json, instanceNs }) => {
       // console.time("building took");
       const __json = JSON.parse(JSON.stringify(json));
-      const rootElement = __json[args.root.element];
+      // Only read an own property, so that a root name such as "__proto__" can never resolve to Object.prototype.
+      const rootElement = Object.hasOwn(__json, args.root.element) ? __json[args.root.element] : undefined;
 
       // Copied on write, so that the caller's `instanceNs` is never mutated.
       let buildInstanceNs = instanceNs;
