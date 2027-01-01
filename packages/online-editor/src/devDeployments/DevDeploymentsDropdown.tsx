@@ -19,7 +19,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useDevDeployments as useDevDeployments } from "./DevDeploymentsContext";
-import { DropdownItem } from "@patternfly/react-core/deprecated";
+import { DropdownItem } from "@patternfly/react-core/dist/js/components/Dropdown";
 import { DevDeploymentsDropdownItem } from "./DevDeploymentsDropdownItem";
 import { PficonSatelliteIcon } from "@patternfly/react-icons/dist/js/icons/pficon-satellite-icon";
 import {
@@ -175,7 +175,7 @@ export function DevDeploymentsDropdown() {
                 cloudAuthSession={authSession}
               />
             )),
-          <Divider key={"delete-all-separator"} inset={{ default: "insetMd" }} />,
+          <Divider component="li" key={"delete-all-separator"} inset={{ default: "insetMd" }} />,
           <DropdownItem
             key={"delete-all-deployments-dropdown-button"}
             component={"button"}
@@ -209,20 +209,23 @@ export function DevDeploymentsDropdown() {
   return (
     <>
       <ResponsiveDropdown
-        position={"right"}
+        popperProps={{ position: "right" }}
         onSelect={() => devDeployments.setDeploymentsDropdownOpen(false)}
         onClose={() => devDeployments.setDeploymentsDropdownOpen(false)}
-        toggle={
+        onOpenChange={devDeployments.setDeploymentsDropdownOpen}
+        toggle={(toggleRef) => (
           <ResponsiveDropdownToggle
-            toggleIndicator={null}
-            onToggle={() => devDeployments.setDeploymentsDropdownOpen((dropdownOpen) => !dropdownOpen)}
+            ref={toggleRef}
+            variant="plain"
+            isExpanded={devDeployments.isDeploymentsDropdownOpen}
+            onClick={() => devDeployments.setDeploymentsDropdownOpen((dropdownOpen) => !dropdownOpen)}
             className={"kie-tools--masthead-hoverable-dark"}
           >
             <PficonSatelliteIcon color={undefined} />
             &nbsp;&nbsp; Dev Deployments &nbsp;&nbsp;
             <CaretDownIcon color={undefined} />
           </ResponsiveDropdownToggle>
-        }
+        )}
         isOpen={devDeployments.isDeploymentsDropdownOpen}
         isPlain={true}
         className="kogito--editor__dev-deployments-dropdown"

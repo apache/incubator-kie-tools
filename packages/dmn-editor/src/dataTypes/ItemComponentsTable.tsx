@@ -28,7 +28,10 @@ import * as React from "react";
 import { useCallback, useMemo } from "react";
 import { useDmnEditorStore, useDmnEditorStoreApi } from "../store/StoreContext";
 import { TypeRefSelector } from "./TypeRefSelector";
-import { Dropdown, DropdownItem, DropdownSeparator, KebabToggle } from "@patternfly/react-core/deprecated";
+import { Dropdown, DropdownItem, DropdownList } from "@patternfly/react-core/dist/js/components/Dropdown";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { Divider } from "@patternfly/react-core/dist/js/components/Divider";
+import EllipsisVIcon from "@patternfly/react-icons/dist/js/icons/ellipsis-v-icon";
 import { ImportIcon } from "@patternfly/react-icons/dist/js/icons/import-icon";
 import { AngleDownIcon } from "@patternfly/react-icons/dist/js/icons/angle-down-icon";
 import { AngleRightIcon } from "@patternfly/react-icons/dist/js/icons/angle-right-icon";
@@ -179,18 +182,29 @@ export function ItemComponentsTable({
           </Button>
           {!isReadOnly && (
             <Dropdown
-              toggle={
-                <KebabToggle
+              toggle={(toggleRef) => (
+                <MenuToggle
+                  ref={toggleRef}
                   id={"toggle-kebab-properties-table"}
-                  onToggle={(_event, isOpen) => setDropdownOpenFor(isOpen ? parent.itemDefinition["@_id"] : undefined)}
-                />
-              }
+                  variant="plain"
+                  aria-label="Actions"
+                  isExpanded={dropdownOpenFor === parent.itemDefinition["@_id"]}
+                  onClick={() =>
+                    setDropdownOpenFor(
+                      dropdownOpenFor === parent.itemDefinition["@_id"] ? undefined : parent.itemDefinition["@_id"]
+                    )
+                  }
+                >
+                  <EllipsisVIcon />
+                </MenuToggle>
+              )}
               onSelect={() => setDropdownOpenFor(undefined)}
+              onOpenChange={(isOpen) => !isOpen && setDropdownOpenFor(undefined)}
               isOpen={dropdownOpenFor === parent.itemDefinition["@_id"]}
-              menuAppendTo={document.body}
+              popperProps={{ appendTo: document.body, position: "right" }}
               isPlain={true}
-              position={"right"}
-              dropdownItems={[
+            >
+              <DropdownList>
                 <DropdownItem
                   key={"paste-property"}
                   style={{ minWidth: "240px" }}
@@ -220,9 +234,9 @@ export function ItemComponentsTable({
                   }}
                 >
                   {i18n.dataTypes.pasteProperty}
-                </DropdownItem>,
-              ]}
-            />
+                </DropdownItem>
+              </DropdownList>
+            </Dropdown>
           )}
         </FlexItem>
       </Flex>
@@ -477,20 +491,29 @@ export function ItemComponentsTable({
                       </td>
                       <td>
                         <Dropdown
-                          toggle={
-                            <KebabToggle
+                          toggle={(toggleRef) => (
+                            <MenuToggle
+                              ref={toggleRef}
                               id={"toggle-kebab-" + dt.itemDefinition["@_id"]}
-                              onToggle={(_event, isOpen) =>
-                                setDropdownOpenFor(isOpen ? dt.itemDefinition["@_id"] : undefined)
+                              variant="plain"
+                              aria-label="Actions"
+                              isExpanded={dropdownOpenFor === dt.itemDefinition["@_id"]}
+                              onClick={() =>
+                                setDropdownOpenFor(
+                                  dropdownOpenFor === dt.itemDefinition["@_id"] ? undefined : dt.itemDefinition["@_id"]
+                                )
                               }
-                            />
-                          }
+                            >
+                              <EllipsisVIcon />
+                            </MenuToggle>
+                          )}
                           onSelect={() => setDropdownOpenFor(undefined)}
+                          onOpenChange={(isOpen) => !isOpen && setDropdownOpenFor(undefined)}
                           isOpen={dropdownOpenFor === dt.itemDefinition["@_id"]}
-                          menuAppendTo={document.body}
+                          popperProps={{ appendTo: document.body, position: "right" }}
                           isPlain={true}
-                          position={"right"}
-                          dropdownItems={[
+                        >
+                          <DropdownList>
                             <DropdownItem
                               key={"view-type"}
                               icon={<EyeIcon />}
@@ -501,8 +524,8 @@ export function ItemComponentsTable({
                               }}
                             >
                               {i18n.dataTypes.view}
-                            </DropdownItem>,
-                            <DropdownSeparator key="view-separator" />,
+                            </DropdownItem>
+                            <Divider component="li" key="view-separator" />
                             <React.Fragment key={"extract-to-top-level-fragment"}>
                               {!isReadOnly && (
                                 <>
@@ -546,10 +569,10 @@ export function ItemComponentsTable({
                                   >
                                     {i18n.dataTypes.extractDataType}
                                   </DropdownItem>
-                                  <DropdownSeparator key="extract-data-type-separator" />
+                                  <Divider component="li" key="extract-data-type-separator" />
                                 </>
                               )}
-                            </React.Fragment>,
+                            </React.Fragment>
                             <DropdownItem
                               key={"copy-item"}
                               icon={<CopyIcon />}
@@ -559,7 +582,7 @@ export function ItemComponentsTable({
                               }}
                             >
                               {i18n.dataTypes.copy}
-                            </DropdownItem>,
+                            </DropdownItem>
                             <React.Fragment key={"cut-fragment"}>
                               {!isReadOnly && (
                                 <DropdownItem
@@ -577,7 +600,7 @@ export function ItemComponentsTable({
                                   {i18n.dataTypes.cut}
                                 </DropdownItem>
                               )}
-                            </React.Fragment>,
+                            </React.Fragment>
                             <React.Fragment key={"remove-fragment"}>
                               {!isReadOnly && (
                                 <DropdownItem
@@ -592,10 +615,10 @@ export function ItemComponentsTable({
                                   {i18n.dataTypes.remove}
                                 </DropdownItem>
                               )}
-                            </React.Fragment>,
-                            !isReadOnly && isStruct(dt.itemDefinition) ? (
+                            </React.Fragment>
+                            {!isReadOnly && isStruct(dt.itemDefinition) ? (
                               <React.Fragment key="paste-property-fragment">
-                                <DropdownSeparator />
+                                <Divider component="li" />
                                 <React.Fragment>
                                   <DropdownItem
                                     icon={<PasteIcon />}
@@ -629,9 +652,9 @@ export function ItemComponentsTable({
                               </React.Fragment>
                             ) : (
                               <React.Fragment key="paste-property-empty-fragment"></React.Fragment>
-                            ),
-                          ]}
-                        />
+                            )}
+                          </DropdownList>
+                        </Dropdown>
                       </td>
                     </tr>
                   )}

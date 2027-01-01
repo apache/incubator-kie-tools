@@ -22,13 +22,12 @@ import { useCallback, useState } from "react";
 import { ResponsiveDropdown } from "../../../ResponsiveDropdown/ResponsiveDropdown";
 import { ResponsiveDropdownToggle } from "../../../ResponsiveDropdown/ResponsiveDropdownToggle";
 import { useEditorToolbarContext, useEditorToolbarDispatchContext } from "../EditorToolbarContextProvider";
-import CaretDownIcon from "@patternfly/react-icons/dist/js/icons/caret-down-icon";
 import {
   useAcceleratorsDispatch,
   useAvailableAccelerators,
   useCurrentAccelerator,
 } from "../../../accelerators/AcceleratorsHooks";
-import { DropdownItem } from "@patternfly/react-core/deprecated";
+import { DropdownItem } from "@patternfly/react-core/dist/js/components/Dropdown";
 import { WorkspaceFile } from "@kie-tools-core/workspaces-git-fs/dist/context/WorkspacesContext";
 import { AcceleratorConfig } from "../../../accelerators/AcceleratorsApi";
 import { useOnlineI18n } from "../../../i18n";
@@ -94,20 +93,22 @@ export function AcceleratorsDropdown(props: Props) {
     <>
       <ResponsiveDropdown
         title="Accelerators"
-        className={"kie-tools--masthead-hoverable"}
         isPlain={true}
         onClose={() => setAcceleratorsDropdownOpen(false)}
-        position={"right"}
+        onOpenChange={setAcceleratorsDropdownOpen}
+        popperProps={{ position: "right" }}
         isOpen={isAcceleratorsDropdownOpen}
-        toggle={
+        toggle={(toggleRef) => (
           <ResponsiveDropdownToggle
-            onToggle={() => setAcceleratorsDropdownOpen((prev) => !prev)}
-            toggleIndicator={CaretDownIcon}
+            ref={toggleRef}
+            className={"kie-tools--masthead-hoverable"}
+            isExpanded={isAcceleratorsDropdownOpen}
+            onClick={() => setAcceleratorsDropdownOpen((prev) => !prev)}
             icon={<i>🚀</i>}
           >
             {i18n.accelerators.applyAccelerator}
           </ResponsiveDropdownToggle>
-        }
+        )}
         dropdownItems={accelerators.map((accelerator) => (
           <DropdownItem
             key={accelerator.name}

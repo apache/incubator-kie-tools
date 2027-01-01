@@ -17,9 +17,9 @@
  * under the License.
  */
 import React, { useState } from "react";
-import { Dropdown, DropdownToggle, DropdownItem } from "@patternfly/react-core/deprecated";
+import { Dropdown, DropdownList, DropdownItem } from "@patternfly/react-core/dist/js/components/Dropdown";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import { UserIcon } from "@patternfly/react-icons/dist/js/icons/user-icon";
-import { CaretDownIcon } from "@patternfly/react-icons/dist/js/icons/caret-down-icon";
 import { useDevUIAppContext } from "../../../contexts/DevUIAppContext";
 import "../../../styles.css";
 import { OUIAProps, componentOuiaProps } from "@kie-tools/runtime-tools-components/dist/ouiaTools";
@@ -34,45 +34,55 @@ const TaskListSwitchUser: React.FC<IOwnProps & OUIAProps> = ({ user, ouiaId, oui
   const [currentUser, setCurrentUser] = useState(user);
   const allUsers = appContext.getAllUsers();
 
-  const onSelect = (event): void => {
-    const selectedUser = event.target.innerHTML;
+  const onSelect = (
+    _event: React.MouseEvent<Element, MouseEvent> | undefined,
+    value: string | number | undefined
+  ): void => {
+    const selectedUser = String(value);
     appContext.switchUser(selectedUser);
     setCurrentUser(selectedUser);
     setIsDropDownOpen(!isDropDownOpen);
   };
 
   const dropdownItems = (): JSX.Element[] => {
-    const userIds = [];
+    const userIds: JSX.Element[] = [];
     allUsers.forEach((userObj) => {
-      userIds.push(<DropdownItem key={userObj.id}>{userObj.id}</DropdownItem>);
+      userIds.push(
+        <DropdownItem key={userObj.id} value={userObj.id}>
+          {userObj.id}
+        </DropdownItem>
+      );
     });
     return userIds;
   };
 
-  const onToggle = (isOpen): void => {
+  const onToggle = (isOpen: boolean): void => {
     setIsDropDownOpen(isOpen);
   };
 
   return (
-    <Dropdown
-      onSelect={onSelect}
-      toggle={
-        <DropdownToggle
-          onToggle={(_event, isOpen) => onToggle(isOpen)}
-          aria-label="Applications"
-          id="toggle-id-7"
-          toggleIndicator={CaretDownIcon}
-          icon={<UserIcon />}
-        >
-          {currentUser}
-        </DropdownToggle>
-      }
-      isOpen={isDropDownOpen}
-      isPlain
-      dropdownItems={dropdownItems()}
-      className="DevUI-switchUser-dropdown-styling"
-      {...componentOuiaProps(ouiaId, "tasks-switch-user", ouiaSafe)}
-    />
+    <div className="DevUI-switchUser-dropdown-styling" {...componentOuiaProps(ouiaId, "tasks-switch-user", ouiaSafe)}>
+      <Dropdown
+        onSelect={onSelect}
+        onOpenChange={onToggle}
+        toggle={(toggleRef) => (
+          <MenuToggle
+            ref={toggleRef}
+            aria-label="Applications"
+            id="toggle-id-7"
+            isExpanded={isDropDownOpen}
+            onClick={() => onToggle(!isDropDownOpen)}
+            icon={<UserIcon />}
+          >
+            {currentUser}
+          </MenuToggle>
+        )}
+        isOpen={isDropDownOpen}
+        isPlain
+      >
+        <DropdownList>{dropdownItems()}</DropdownList>
+      </Dropdown>
+    </div>
   );
 };
 

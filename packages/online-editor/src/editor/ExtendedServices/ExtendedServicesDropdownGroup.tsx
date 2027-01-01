@@ -17,7 +17,8 @@
  * under the License.
  */
 
-import { DropdownGroup, DropdownItem } from "@patternfly/react-core/deprecated";
+import { DropdownItem, DropdownList } from "@patternfly/react-core/dist/js/components/Dropdown";
+import { MenuGroup } from "@patternfly/react-core/dist/js/components/Menu";
 import { Text } from "@patternfly/react-core/dist/js/components/Text";
 import * as React from "react";
 import { useCallback, useMemo } from "react";
@@ -55,7 +56,7 @@ export function ExtendedServicesDropdownGroup(props: { workspace: ActiveWorkspac
 
   return (
     <>
-      <DropdownGroup
+      <MenuGroup
         key={"dmn-runner-group"}
         label={
           <>
@@ -64,20 +65,22 @@ export function ExtendedServicesDropdownGroup(props: { workspace: ActiveWorkspac
           </>
         }
       >
-        <FeatureDependentOnExtendedServices isLight={false} position="left">
-          <DropdownItem
-            id="dmn-runner-kebab-toggle"
-            key={"extended-services-dropdown-dmn-runner-toggle"}
-            component={"button"}
-            onClick={onToggleDmnRunner}
-            ouiaId="toggle-dmn-runner-dropdown-button"
-          >
-            <Text>{dmnRunnerState.isExpanded ? i18n.terms.close : i18n.terms.open}</Text>
-          </DropdownItem>
-        </FeatureDependentOnExtendedServices>
-      </DropdownGroup>
+        <DropdownList>
+          <FeatureDependentOnExtendedServices isLight={false} position="left">
+            <DropdownItem
+              id="dmn-runner-kebab-toggle"
+              key={"extended-services-dropdown-dmn-runner-toggle"}
+              component={"button"}
+              onClick={onToggleDmnRunner}
+              ouiaId="toggle-dmn-runner-dropdown-button"
+            >
+              <Text>{dmnRunnerState.isExpanded ? i18n.terms.close : i18n.terms.open}</Text>
+            </DropdownItem>
+          </FeatureDependentOnExtendedServices>
+        </DropdownList>
+      </MenuGroup>
       <Divider key={"divider-kie-extended-service-dropdown-items"} />
-      <DropdownGroup
+      <MenuGroup
         key={"dmn-dev-deployment-group"}
         label={
           <>
@@ -86,8 +89,8 @@ export function ExtendedServicesDropdownGroup(props: { workspace: ActiveWorkspac
           </>
         }
       >
-        {devDeploymentsDropdownItems}
-      </DropdownGroup>
+        <DropdownList>{devDeploymentsDropdownItems}</DropdownList>
+      </MenuGroup>
     </>
   );
 }

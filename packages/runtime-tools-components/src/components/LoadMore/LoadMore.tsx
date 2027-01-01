@@ -20,7 +20,8 @@
 import React, { useState } from "react";
 import { DataList, DataListItem, DataListCell } from "@patternfly/react-core/dist/js/components/DataList";
 import { Spinner } from "@patternfly/react-core/dist/js/components/Spinner";
-import { DropdownItem, Dropdown, DropdownToggle, DropdownToggleAction } from "@patternfly/react-core/deprecated";
+import { DropdownItem, Dropdown, DropdownList } from "@patternfly/react-core/dist/js/components/Dropdown";
+import { MenuToggle, MenuToggleAction } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import { Split, SplitItem } from "@patternfly/react-core/dist/js/layouts/Split";
 import { OUIAProps, componentOuiaProps } from "../../ouiaTools";
 import "../styles.css";
@@ -60,14 +61,17 @@ export const LoadMore: React.FC<IOwnProps & OUIAProps> = ({
     setIsOpen(isDropdownOpen);
   };
 
-  const onSelect = (event: React.SyntheticEvent<HTMLDivElement>): void => {
-    const selectedValue: number = parseInt(event.currentTarget.id, 10);
-    setLoadMoreValue(selectedValue);
+  const onSelect = (
+    _event: React.MouseEvent<Element, MouseEvent> | undefined,
+    value: string | number | undefined
+  ): void => {
+    setLoadMoreValue(Number(value));
+    setIsOpen(false);
   };
 
   const dropdownItem = (count: number): JSX.Element => {
     return (
-      <DropdownItem key={"loadmore" + count} component="button" id={count.toString()}>
+      <DropdownItem key={"loadmore" + count} component="button" id={count.toString()} value={count}>
         <Split hasGutter>
           <SplitItem>Load {count} more</SplitItem>
           {loadMoreValue === count && (
@@ -91,34 +95,46 @@ export const LoadMore: React.FC<IOwnProps & OUIAProps> = ({
           <div className="pf-v5-u-float-right pf-v5-u-mr-md">
             <Dropdown
               onSelect={onSelect}
-              direction="up"
-              toggle={
-                <DropdownToggle
+              onOpenChange={onToggle}
+              popperProps={{ direction: "up" }}
+              toggle={(toggleRef) => (
+                <MenuToggle
+                  ref={toggleRef}
                   id={`toggle-id`}
-                  onToggle={(_event, isDropdownOpen: boolean) => onToggle(isDropdownOpen)}
-                  splitButtonItems={[
-                    <DropdownToggleAction
-                      key={`toggle-id-${ouiaId}`}
-                      onClick={() => {
-                        loadMore(loadMoreValue);
-                        setIsOpen(false);
-                      }}
-                    >
-                      {isLoadingMore ? (
-                        <>
-                          Loading...
-                          <Spinner size="md" className="kogito-components-common__load-more-spinner" />{" "}
-                        </>
-                      ) : (
-                        `Load ${loadMoreValue} more`
-                      )}
-                    </DropdownToggleAction>,
-                  ]}
+                  isExpanded={isOpen}
+                  onClick={() => onToggle(!isOpen)}
+                  splitButtonOptions={{
+                    items: [
+                      <MenuToggleAction
+                        key={`toggle-id-${ouiaId}`}
+                        onClick={() => {
+                          loadMore(loadMoreValue);
+                          setIsOpen(false);
+                        }}
+                      >
+                        {isLoadingMore ? (
+                          <>
+                            Loading...
+                            <Spinner size="md" className="kogito-components-common__load-more-spinner" />{" "}
+                          </>
+                        ) : (
+                          `Load ${loadMoreValue} more`
+                        )}
+                      </MenuToggleAction>,
+                    ],
+                    variant: "action",
+                  }}
                 />
-              }
+              )}
               isOpen={isOpen}
-              dropdownItems={[dropdownItem(10), dropdownItem(20), dropdownItem(50), dropdownItem(100)]}
-            />
+            >
+              <DropdownList>
+                {dropdownItem(10)}
+                {dropdownItem(20)}
+                {dropdownItem(50)}
+                {dropdownItem(100)}
+              </DropdownList>
+            </Dropdown>
           </div>
         </DataListCell>
       </DataListItem>

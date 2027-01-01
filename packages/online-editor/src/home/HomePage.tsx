@@ -554,19 +554,22 @@ export function WorkspacesListDrawerPanelContent(props: { workspaceId: string | 
               <FlexItem>
                 <ResponsiveDropdown
                   isPlain={true}
-                  position={"right"}
+                  popperProps={{ position: "right" }}
                   isOpen={isNewFileDropdownMenuOpen}
                   onClose={() => setNewFileDropdownMenuOpen(false)}
+                  onOpenChange={setNewFileDropdownMenuOpen}
                   title={"Add file"}
-                  toggle={
+                  toggle={(toggleRef) => (
                     <ResponsiveDropdownToggle
+                      ref={toggleRef}
+                      variant="plain"
                       className={"kie-tools--masthead-hoverable"}
-                      toggleIndicator={null}
-                      onToggle={() => setNewFileDropdownMenuOpen((prev) => !prev)}
+                      isExpanded={isNewFileDropdownMenuOpen}
+                      onClick={() => setNewFileDropdownMenuOpen((prev) => !prev)}
                     >
                       <PlusIcon />
                     </ResponsiveDropdownToggle>
-                  }
+                  )}
                 >
                   <NewFileDropdownMenu
                     workspaceDescriptor={workspace.descriptor}

@@ -17,14 +17,9 @@
  * under the License.
  */
 import React, { useCallback, useState } from "react";
-import {
-  Dropdown,
-  DropdownItem,
-  KebabToggle,
-  DropdownPosition,
-  DropdownToggle,
-  DropdownToggleCheckbox,
-} from "@patternfly/react-core/deprecated";
+import { Dropdown, DropdownItem, DropdownList } from "@patternfly/react-core/dist/js/components/Dropdown";
+import { MenuToggle, MenuToggleCheckbox } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { EllipsisVIcon } from "@patternfly/react-icons/dist/js/icons/ellipsis-v-icon";
 import {
   Toolbar,
   ToolbarItem,
@@ -539,11 +534,23 @@ const ProcessListToolbar: React.FC<ProcessListToolbarProps & OUIAProps> = ({
       <OverflowMenuControl>
         <Dropdown
           onSelect={onProcessManagementButtonSelect}
-          toggle={<KebabToggle onToggle={(_event, isOpen: boolean) => onProcessManagementKebabToggle(isOpen)} />}
+          onOpenChange={onProcessManagementKebabToggle}
+          toggle={(toggleRef) => (
+            <MenuToggle
+              ref={toggleRef}
+              variant="plain"
+              aria-label="Actions"
+              isExpanded={isKebabOpen}
+              onClick={() => onProcessManagementKebabToggle(!isKebabOpen)}
+            >
+              <EllipsisVIcon />
+            </MenuToggle>
+          )}
           isOpen={isKebabOpen}
           isPlain
-          dropdownItems={dropdownItemsProcesManagementButtons()}
-        />
+        >
+          <DropdownList>{dropdownItemsProcesManagementButtons()}</DropdownList>
+        </Dropdown>
       </OverflowMenuControl>
     </OverflowMenu>
   );
@@ -553,28 +560,35 @@ const ProcessListToolbar: React.FC<ProcessListToolbarProps & OUIAProps> = ({
       <ToolbarGroup variant="filter-group">
         <ToolbarItem variant="bulk-select" id="bulk-select">
           <Dropdown
-            position={DropdownPosition.left}
-            toggle={
-              <DropdownToggle
+            popperProps={{ position: "left" }}
+            onOpenChange={setisCheckboxDropdownOpen}
+            toggle={(toggleRef) => (
+              <MenuToggle
+                ref={toggleRef}
                 isDisabled={filters.status.length === 0}
-                onToggle={checkboxDropdownToggle}
-                splitButtonItems={[
-                  <DropdownToggleCheckbox
-                    id="select-all-checkbox"
-                    key="split-checkbox"
-                    aria-label="Select all"
-                    isChecked={isAllChecked}
-                    onChange={() => handleCheckboxSelectClick(BulkSelectionType.PARENT_CHILD, true)}
-                    isDisabled={filters.status.length === 0}
-                  />,
-                ]}
-              >
-                {selectedInstances.length === 0 ? "" : selectedInstances.length + " selected"}
-              </DropdownToggle>
-            }
-            dropdownItems={checkboxItems}
+                isExpanded={isCheckboxDropdownOpen}
+                onClick={checkboxDropdownToggle}
+                splitButtonOptions={{
+                  items: [
+                    <MenuToggleCheckbox
+                      id="select-all-checkbox"
+                      key="split-checkbox"
+                      aria-label="Select all"
+                      isChecked={isAllChecked}
+                      onChange={() => handleCheckboxSelectClick(BulkSelectionType.PARENT_CHILD, true)}
+                      isDisabled={filters.status.length === 0}
+                    >
+                      {selectedInstances.length === 0 ? "" : selectedInstances.length + " selected"}
+                    </MenuToggleCheckbox>,
+                  ],
+                  variant: "checkbox",
+                }}
+              />
+            )}
             isOpen={isCheckboxDropdownOpen}
-          />
+          >
+            <DropdownList>{checkboxItems}</DropdownList>
+          </Dropdown>
         </ToolbarItem>
         <ToolbarFilter
           chips={filters.status}

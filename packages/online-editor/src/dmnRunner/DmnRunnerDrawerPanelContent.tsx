@@ -28,7 +28,8 @@ import { TableIcon } from "@patternfly/react-icons/dist/js/icons/table-icon";
 import { useOnlineI18n } from "../i18n";
 import { FormDmn, FormDmnOutputs, InputRow } from "@kie-tools/dmn-uniforms-patternfly-form-wrapper";
 import { Button, ButtonVariant } from "@patternfly/react-core/dist/js/components/Button";
-import { Dropdown, DropdownItem, DropdownToggle } from "@patternfly/react-core/deprecated";
+import { Dropdown, DropdownItem, DropdownList } from "@patternfly/react-core/dist/js/components/Dropdown";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import { Tooltip } from "@patternfly/react-core/dist/js/components/Tooltip";
 import { PlusIcon } from "@patternfly/react-icons/dist/js/icons/plus-icon";
 import { Flex, FlexItem } from "@patternfly/react-core/dist/js/layouts/Flex";
@@ -128,7 +129,7 @@ export function DmnRunnerDrawerPanelContent() {
     [currentInputIndex, setDmnRunnerInputs]
   );
 
-  const onSelectRow = useCallback((event: React.SyntheticEvent<HTMLDivElement>) => {
+  const onSelectRow = useCallback(() => {
     openRowSelection(false);
   }, []);
 
@@ -213,26 +214,30 @@ export function DmnRunnerDrawerPanelContent() {
                       ) : (
                         <div>
                           <Dropdown
-                            className={"kie-tools--masthead-hoverable"}
                             isPlain={true}
                             aria-label="Select Row Input"
-                            toggle={
-                              <DropdownToggle
+                            toggle={(toggleRef) => (
+                              <MenuToggle
+                                ref={toggleRef}
+                                variant="plain"
+                                className={"kie-tools--masthead-hoverable"}
                                 style={{ padding: "0px", whiteSpace: "nowrap" }}
-                                toggleIndicator={null}
-                                onToggle={() => openRowSelection((prevState) => !prevState)}
+                                isExpanded={rowSelectionIsOpen}
+                                onClick={() => openRowSelection((prevState) => !prevState)}
                               >
                                 <TextContent>
                                   <Text component={"h3"}>
                                     {i18n.terms.inputs} ({getRow(currentInputIndex + 1)}) <CaretDownIcon />
                                   </Text>
                                 </TextContent>
-                              </DropdownToggle>
-                            }
+                              </MenuToggle>
+                            )}
                             onSelect={onSelectRow}
-                            dropdownItems={rowOptions}
+                            onOpenChange={openRowSelection}
                             isOpen={rowSelectionIsOpen}
-                          />
+                          >
+                            <DropdownList>{rowOptions}</DropdownList>
+                          </Dropdown>
                         </div>
                       )}
                     </FlexItem>

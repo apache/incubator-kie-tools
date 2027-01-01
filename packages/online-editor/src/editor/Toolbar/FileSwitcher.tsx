@@ -22,10 +22,10 @@ import { useWorkspaces, WorkspaceFile } from "@kie-tools-core/workspaces-git-fs/
 import * as React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { join } from "path";
-import { Dropdown } from "@patternfly/react-core/deprecated";
+import { Dropdown } from "@patternfly/react-core/dist/js/components/Dropdown";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import { Flex, FlexItem } from "@patternfly/react-core/dist/js/layouts/Flex";
 import { FileLabel } from "../../filesList/FileLabel";
-import { Toggle } from "@patternfly/react-core/dist/js/deprecated/components/Dropdown/Toggle";
 import { Title } from "@patternfly/react-core/dist/js/components/Title";
 import { Popover } from "@patternfly/react-core/dist/js/components/Popover";
 import { Tooltip } from "@patternfly/react-core/dist/js/components/Tooltip";
@@ -34,8 +34,6 @@ import { TextInput } from "@patternfly/react-core/dist/js/components/TextInput";
 import { Divider } from "@patternfly/react-core/dist/js/components/Divider";
 import {
   DrilldownMenu,
-  Menu,
-  MenuContent,
   MenuGroup,
   MenuSearch,
   MenuItem,
@@ -255,21 +253,38 @@ export function FileSwitcher(props: {
       >
         <FlexItem style={{ display: "flex", alignItems: "baseline", minWidth: 0 }}>
           <Dropdown
-            style={{ position: "relative" }}
-            position={"left"}
-            className={"kie-tools--masthead-hoverable"}
+            popperProps={{ position: "left" }}
             isOpen={isFilesDropdownOpen}
             isPlain={true}
-            toggle={
-              <Toggle
-                onToggle={(_event, isOpen) =>
-                  setFilesDropdownOpen((prev) => {
-                    if (workspaceFileNameRef.current === document.activeElement) {
-                      return prev;
-                    } else {
-                      return isOpen;
-                    }
-                  })
+            onOpenChange={(isOpen) =>
+              setFilesDropdownOpen((prev) => (workspaceFileNameRef.current === document.activeElement ? prev : isOpen))
+            }
+            style={{ minWidth: `${MIN_FILE_SWITCHER_PANEL_WIDTH_IN_PX}px` }}
+            id={ROOT_MENU_ID}
+            containsDrilldown={true}
+            drilldownItemPath={drilldownPath}
+            drilledInMenus={menuDrilledIn}
+            activeMenu={activeMenu}
+            onDrillIn={drillIn}
+            onDrillOut={drillOut}
+            onGetMenuHeight={setHeight}
+            className={"kie-sandbox--files-menu"}
+            // MAGIC NUMBER ALERT
+            //
+            // 204px is the exact number that allows the menu to grow to
+            // the maximum size of the screen without adding scroll to the page.
+            maxMenuHeight={MENU_HEIGHT_MAX_LIMIT_CSS}
+            menuHeight={activeMenu === ROOT_MENU_ID ? undefined : `${menuHeights[activeMenu]}px`}
+            toggle={(toggleRef) => (
+              <MenuToggle
+                ref={toggleRef}
+                variant="plain"
+                className={"kie-tools--masthead-hoverable"}
+                isExpanded={isFilesDropdownOpen}
+                onClick={() =>
+                  setFilesDropdownOpen((prev) =>
+                    workspaceFileNameRef.current === document.activeElement ? prev : !prev
+                  )
                 }
                 id={"editor-page-masthead-files-dropdown-toggle"}
               >
@@ -352,64 +367,39 @@ export function FileSwitcher(props: {
                     <CaretDownIcon color={"rgb(21, 21, 21)"} />
                   </FlexItem>
                 </Flex>
-              </Toggle>
-            }
+              </MenuToggle>
+            )}
           >
-            <Menu
-              style={{
-                boxShadow: "none",
-                minWidth: `${MIN_FILE_SWITCHER_PANEL_WIDTH_IN_PX}px`,
-              }}
-              id={ROOT_MENU_ID}
-              containsDrilldown={true}
-              drilldownItemPath={drilldownPath}
-              drilledInMenus={menuDrilledIn}
-              activeMenu={activeMenu}
-              onDrillIn={drillIn}
-              onDrillOut={drillOut}
-              onGetMenuHeight={setHeight}
-              className={"kie-sandbox--files-menu"}
-            >
-              <MenuContent
-                // MAGIC NUMBER ALERT
-                //
-                // 204px is the exact number that allows the menu to grow to
-                // the maximum size of the screen without adding scroll to the page.
-                maxMenuHeight={MENU_HEIGHT_MAX_LIMIT_CSS}
-                menuHeight={activeMenu === ROOT_MENU_ID ? undefined : `${menuHeights[activeMenu]}px`}
+            <MenuList style={{ padding: 0 }}>
+              <MenuItem
+                itemId={props.workspace.descriptor.workspaceId}
+                direction={"down"}
+                drilldownMenu={
+                  <DrilldownMenu id={`dd${props.workspace.descriptor.workspaceId}`}>
+                    <FilesMenuItems
+                      shouldFocusOnSearch={activeMenu.startsWith(`dd${props.workspace.descriptor.workspaceId}`)}
+                      filesMenuMode={filesMenuMode}
+                      setFilesMenuMode={setFilesMenuMode}
+                      workspace={props.workspace}
+                      currentWorkspaceFile={props.workspaceFile}
+                      onSelectFile={() => setFilesDropdownOpen(false)}
+                      currentWorkspaceGitStatusProps={props.gitStatusProps}
+                      onDeletedWorkspaceFile={props.onDeletedWorkspaceFile}
+                    />
+                  </DrilldownMenu>
+                }
               >
-                <MenuList style={{ padding: 0 }}>
-                  <MenuItem
-                    itemId={props.workspace.descriptor.workspaceId}
-                    direction={"down"}
-                    drilldownMenu={
-                      <DrilldownMenu id={`dd${props.workspace.descriptor.workspaceId}`}>
-                        <FilesMenuItems
-                          shouldFocusOnSearch={activeMenu.startsWith(`dd${props.workspace.descriptor.workspaceId}`)}
-                          filesMenuMode={filesMenuMode}
-                          setFilesMenuMode={setFilesMenuMode}
-                          workspace={props.workspace}
-                          currentWorkspaceFile={props.workspaceFile}
-                          onSelectFile={() => setFilesDropdownOpen(false)}
-                          currentWorkspaceGitStatusProps={props.gitStatusProps}
-                          onDeletedWorkspaceFile={props.onDeletedWorkspaceFile}
-                        />
-                      </DrilldownMenu>
-                    }
-                  >
-                    Current
-                  </MenuItem>
-                  <MenuGroup
-                    style={{
-                      maxHeight: `calc(${MENU_HEIGHT_MAX_LIMIT_CSS} - ${DRILLDOWN_NAVIGATION_MENU_ITEM_HEIGHT_IN_PX}px)` /* height of menu minus the height of Current item*/,
-                      overflowY: "auto",
-                    }}
-                  >
-                    {workspacesMenuItems}
-                  </MenuGroup>
-                </MenuList>
-              </MenuContent>
-            </Menu>
+                Current
+              </MenuItem>
+              <MenuGroup
+                style={{
+                  maxHeight: `calc(${MENU_HEIGHT_MAX_LIMIT_CSS} - ${DRILLDOWN_NAVIGATION_MENU_ITEM_HEIGHT_IN_PX}px)` /* height of menu minus the height of Current item*/,
+                  overflowY: "auto",
+                }}
+              >
+                {workspacesMenuItems}
+              </MenuGroup>
+            </MenuList>
           </Dropdown>
         </FlexItem>
       </Flex>

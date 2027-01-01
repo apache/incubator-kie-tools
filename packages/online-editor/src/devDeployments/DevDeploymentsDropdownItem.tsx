@@ -18,7 +18,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { DropdownItem } from "@patternfly/react-core/deprecated";
+import { DropdownItem } from "@patternfly/react-core/dist/js/components/Dropdown";
 import { Tooltip } from "@patternfly/react-core/dist/js/components/Tooltip";
 import { CheckCircleIcon } from "@patternfly/react-icons/dist/js/icons/check-circle-icon";
 import { ExclamationTriangleIcon } from "@patternfly/react-icons/dist/js/icons/exclamation-triangle-icon";
@@ -172,14 +172,18 @@ export function DevDeploymentsDropdownItem(props: Props) {
             </>
           }
           icon={stateIcon}
-          tooltip={
-            shouldDisplayNameChange ? (
-              <>
-                Renamed to <b>{currentWorkspaceName}</b>
-              </>
-            ) : (
-              !currentWorkspaceName && <b>Workspace not found</b>
-            )
+          tooltipProps={
+            shouldDisplayNameChange || !currentWorkspaceName
+              ? {
+                  content: shouldDisplayNameChange ? (
+                    <>
+                      Renamed to <b>{currentWorkspaceName}</b>
+                    </>
+                  ) : (
+                    <b>Workspace not found</b>
+                  ),
+                }
+              : undefined
           }
         >
           {(props.deployment.workspaceName ?? currentWorkspaceName ?? props.deployment.name).substring(

@@ -17,13 +17,8 @@
  * under the License.
  */
 
-import {
-  Dropdown,
-  DropdownItem,
-  DropdownPosition,
-  DropdownToggle,
-  DropdownToggleAction,
-} from "@patternfly/react-core/deprecated";
+import { Dropdown, DropdownItem, DropdownList } from "@patternfly/react-core/dist/js/components/Dropdown";
+import { MenuToggle, MenuToggleAction } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import * as React from "react";
 import { useCallback, useRef, useState } from "react";
 import { useOnlineI18n } from "../../i18n";
@@ -78,13 +73,6 @@ export function ExtendedServicesButtons(props: Props) {
     extendedServices.setModalOpen(true);
   }, [setDmnRunnerContextProviderState, extendedServices, mode, onTogglePanel]);
 
-  const toggleDevDeploymentsDropdown = useCallback(
-    (_event: any, isOpen: boolean) => {
-      devDeployments.setDeployDropdownOpen(isOpen);
-    },
-    [devDeployments]
-  );
-
   const [runModeOpen, setRunModeOpen] = useState<boolean>(false);
 
   const handleDmnRunnerInputsDownload = useCallback(async () => {
@@ -111,48 +99,55 @@ export function ExtendedServicesButtons(props: Props) {
   return (
     <>
       <Dropdown
-        className={"pf-m-active"}
         onSelect={() => devDeployments.setDeployDropdownOpen(false)}
-        toggle={
-          <DropdownToggle
+        onOpenChange={devDeployments.setDeployDropdownOpen}
+        toggle={(toggleRef) => (
+          <MenuToggle
+            ref={toggleRef}
             id="dmn-dev-deployment-dropdown-button"
-            onToggle={toggleDevDeploymentsDropdown}
+            onClick={() => devDeployments.setDeployDropdownOpen(!devDeployments.isDeployDropdownOpen)}
+            isExpanded={devDeployments.isDeployDropdownOpen}
             data-testid="dmn-dev-deployment-button"
           >
             Deploy
-          </DropdownToggle>
-        }
+          </MenuToggle>
+        )}
         isOpen={devDeployments.isDeployDropdownOpen}
-        position={DropdownPosition.right}
-        dropdownItems={devDeploymentsDropdownItems}
-      />
+        popperProps={{ position: "right" }}
+      >
+        <DropdownList>{devDeploymentsDropdownItems}</DropdownList>
+      </Dropdown>
       {"  "}
       {props.workspaceFile.extension === "dmn" && (
         <>
           <FeatureDependentOnExtendedServices isLight={true} position="top">
             <Dropdown
               onSelect={() => setRunModeOpen(!runModeOpen)}
-              toggle={
-                <DropdownToggle
-                  splitButtonItems={[
-                    <DropdownToggleAction
-                      key={"dmn-runner-run-button"}
-                      id="dmn-runner-button"
-                      onClick={toggleDmnRunnerDrawer}
-                      className={isExpanded ? "pf-m-active" : ""}
-                      data-testid={"dmn-runner-button"}
-                    >
-                      {i18n.terms.run}
-                    </DropdownToggleAction>,
-                  ]}
-                  splitButtonVariant="action"
-                  onToggle={(_event, isOpen: boolean) => {
-                    setRunModeOpen(isOpen);
+              onOpenChange={setRunModeOpen}
+              toggle={(toggleRef) => (
+                <MenuToggle
+                  ref={toggleRef}
+                  splitButtonOptions={{
+                    items: [
+                      <MenuToggleAction
+                        key={"dmn-runner-run-button"}
+                        id="dmn-runner-button"
+                        onClick={toggleDmnRunnerDrawer}
+                        className={isExpanded ? "pf-m-active" : ""}
+                        data-testid={"dmn-runner-button"}
+                      >
+                        {i18n.terms.run}
+                      </MenuToggleAction>,
+                    ],
+                    variant: "action",
                   }}
+                  isExpanded={runModeOpen}
+                  onClick={() => setRunModeOpen((prev) => !prev)}
                 />
-              }
+              )}
               isOpen={runModeOpen}
-              dropdownItems={[
+            >
+              <DropdownList>
                 <DropdownItem
                   key={"form-view"}
                   component={"button"}
@@ -168,7 +163,7 @@ export function ExtendedServicesButtons(props: Props) {
                   }}
                 >
                   As Form
-                </DropdownItem>,
+                </DropdownItem>
                 <DropdownItem
                   key={"table-view"}
                   component={"button"}
@@ -185,9 +180,9 @@ export function ExtendedServicesButtons(props: Props) {
                   }}
                 >
                   As Table
-                </DropdownItem>,
+                </DropdownItem>
                 <React.Fragment key={"dmn-runner-mode"}>
-                  <Divider />
+                  <Divider component="li" />
                   <DropdownItem key={"strict-mode"} component={"button"} className={"strict-mode-check"}>
                     <div onClick={(e) => e.stopPropagation()}>
                       <Switch
@@ -203,9 +198,9 @@ export function ExtendedServicesButtons(props: Props) {
                       />
                     </div>
                   </DropdownItem>
-                </React.Fragment>,
+                </React.Fragment>
                 <React.Fragment key={"dmn-runner-inputs"}>
-                  <Divider />
+                  <Divider component="li" />
                   <DropdownItem
                     component={"button"}
                     icon={<DownloadIcon />}
@@ -213,7 +208,7 @@ export function ExtendedServicesButtons(props: Props) {
                   >
                     Download inputs
                   </DropdownItem>
-                </React.Fragment>,
+                </React.Fragment>
                 <DropdownItem
                   key={"dmn-runner--upload-inputs"}
                   component={"button"}
@@ -221,9 +216,9 @@ export function ExtendedServicesButtons(props: Props) {
                   onClick={() => uploadDmnRunnerInputsRef.current?.click()}
                 >
                   Load inputs
-                </DropdownItem>,
+                </DropdownItem>
                 <React.Fragment key={"dmn-runner--delete-inputs"}>
-                  <Divider />
+                  <Divider component="li" />
                   <DropdownItem component={"div"} style={{ padding: "4px" }}>
                     <DeleteDropdownWithConfirmation
                       onDelete={() => {
@@ -238,9 +233,9 @@ export function ExtendedServicesButtons(props: Props) {
                       isHoverable={false}
                     />
                   </DropdownItem>
-                </React.Fragment>,
-              ]}
-            />
+                </React.Fragment>
+              </DropdownList>
+            </Dropdown>
           </FeatureDependentOnExtendedServices>
           <a ref={downloadDmnRunnerInputsRef} />
           <input

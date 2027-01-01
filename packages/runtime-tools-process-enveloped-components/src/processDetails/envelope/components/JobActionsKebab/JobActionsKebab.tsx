@@ -17,7 +17,9 @@
  * under the License.
  */
 import React, { ReactElement, useMemo, useState } from "react";
-import { DropdownItem, Dropdown, KebabToggle } from "@patternfly/react-core/deprecated";
+import { DropdownItem, Dropdown, DropdownList } from "@patternfly/react-core/dist/js/components/Dropdown";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { EllipsisVIcon } from "@patternfly/react-icons/dist/js/icons/ellipsis-v-icon";
 import { Button } from "@patternfly/react-core/dist/js/components/Button";
 import { ProcessDetailsChannelApi } from "../../../api";
 import { handleJobRescheduleUtil, jobCancel } from "../../../utils/Utils";
@@ -55,7 +57,7 @@ const JobActionsKebab: React.FC<IOwnProps> = ({ job, channelApi }) => {
     setIsKebabOpen(!isKebabOpen);
   };
 
-  const onToggle = (isOpen): void => {
+  const onToggle = (isOpen: boolean): void => {
     setIsKebabOpen(isOpen);
   };
 
@@ -164,15 +166,28 @@ const JobActionsKebab: React.FC<IOwnProps> = ({ job, channelApi }) => {
 
       <Dropdown
         onSelect={onSelect}
-        toggle={<KebabToggle onToggle={(_event, isOpen) => onToggle(isOpen)} id="kebab-toggle" />}
+        onOpenChange={onToggle}
+        toggle={(toggleRef) => (
+          <MenuToggle
+            ref={toggleRef}
+            variant="plain"
+            aria-label="Actions"
+            isExpanded={isKebabOpen}
+            onClick={() => onToggle(!isKebabOpen)}
+            id="kebab-toggle"
+            className="job-actions-kebab"
+          >
+            <EllipsisVIcon />
+          </MenuToggle>
+        )}
         isOpen={isKebabOpen}
         isPlain
-        position="right"
+        popperProps={{ position: "right" }}
         aria-label="Job actions dropdown"
         aria-labelledby="Job actions dropdown"
-        dropdownItems={dropdownItems()}
-        className="job-actions-kebab"
-      />
+      >
+        <DropdownList>{dropdownItems()}</DropdownList>
+      </Dropdown>
     </>
   );
 };

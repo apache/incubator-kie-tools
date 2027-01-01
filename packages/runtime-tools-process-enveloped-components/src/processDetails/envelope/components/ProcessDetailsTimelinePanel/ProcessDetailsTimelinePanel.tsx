@@ -17,7 +17,9 @@
  * under the License.
  */
 import Moment from "react-moment";
-import { Dropdown, KebabToggle, DropdownItem } from "@patternfly/react-core/deprecated";
+import { Dropdown, DropdownList, DropdownItem } from "@patternfly/react-core/dist/js/components/Dropdown";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { EllipsisVIcon } from "@patternfly/react-icons/dist/js/icons/ellipsis-v-icon";
 import { Split, SplitItem } from "@patternfly/react-core/dist/js/layouts/Split";
 import { Stack } from "@patternfly/react-core/dist/js/layouts/Stack";
 import { Text, TextContent, TextVariants } from "@patternfly/react-core/dist/js/components/Text";
@@ -318,18 +320,31 @@ const ProcessDetailsTimelinePanel: React.FC<Props> = ({ data, jobs, channelApi, 
       return (
         <Dropdown
           onSelect={() => onDropdownSelect("timeline-kebab-toggle-" + index)}
-          toggle={
-            <KebabToggle
-              onToggle={(_event, isOpen) => onKebabToggle(isOpen, "timeline-kebab-toggle-" + index)}
+          onOpenChange={(isOpen) => onKebabToggle(isOpen, "timeline-kebab-toggle-" + index)}
+          toggle={(toggleRef) => (
+            <MenuToggle
+              ref={toggleRef}
+              variant="plain"
+              aria-label="Actions"
+              isExpanded={kebabOpenArray.includes("timeline-kebab-toggle-" + index)}
+              onClick={() =>
+                onKebabToggle(
+                  !kebabOpenArray.includes("timeline-kebab-toggle-" + index),
+                  "timeline-kebab-toggle-" + index
+                )
+              }
               id={"timeline-kebab-toggle-" + index}
               data-testid={"timeline-kebab-toggle-" + index}
-            />
-          }
-          position="right"
+            >
+              <EllipsisVIcon />
+            </MenuToggle>
+          )}
+          popperProps={{ position: "right" }}
           isOpen={kebabOpenArray.includes("timeline-kebab-toggle-" + index)}
           isPlain
-          dropdownItems={dropdownItemsValue}
-        />
+        >
+          <DropdownList>{dropdownItemsValue}</DropdownList>
+        </Dropdown>
       );
     }
   };

@@ -17,7 +17,7 @@
  * under the License.
  */
 
-import { DropdownItem } from "@patternfly/react-core/deprecated";
+import { DropdownItem } from "@patternfly/react-core/dist/js/components/Dropdown";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useDevDeployments as useDevDeployments } from "./DevDeploymentsContext";
 import { ActiveWorkspace } from "@kie-tools-core/workspaces-git-fs/dist/model/ActiveWorkspace";
@@ -84,7 +84,7 @@ export function useDevDeploymentsDeployDropdownItems(workspace: ActiveWorkspace 
                 showOnlyThisAuthProviderGroupWhenConnectingToNewAccount={AuthProviderGroup.CLOUD}
               />
             </div>
-            <Divider />
+            <Divider component="li" />
             <DropdownItem
               id="dmn-dev-deployment-deploy-your-model-button"
               key={`dropdown-dmn-dev-deployment-deploy`}

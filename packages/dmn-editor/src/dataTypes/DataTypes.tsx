@@ -40,16 +40,12 @@ import { DataTypeName } from "./DataTypeName";
 import { Label } from "@patternfly/react-core/dist/js/components/Label";
 import { DMN16_SPEC } from "@kie-tools/dmn-marshaller/dist/schemas/dmn-1_6/Dmn16Spec";
 import { invalidInlineFeelNameStyle } from "../feel/InlineFeelNameInput";
-import {
-  Dropdown,
-  DropdownItem,
-  DropdownPosition,
-  DropdownToggle,
-  DropdownToggleAction,
-} from "@patternfly/react-core/deprecated";
+import { Dropdown, DropdownItem, DropdownList } from "@patternfly/react-core/dist/js/components/Dropdown";
+import { MenuToggle, MenuToggleAction } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import { PasteIcon } from "@patternfly/react-icons/dist/js/icons/paste-icon";
 import { InputGroup, InputGroupItem } from "@patternfly/react-core/dist/js/components/InputGroup";
 import { SearchInput } from "@patternfly/react-core/dist/js/components/SearchInput";
+import { Tooltip } from "@patternfly/react-core/dist/js/components/Tooltip";
 import {
   ImportJavaClassesWizard,
   ImportJavaClassesI18nDictionariesProvider,
@@ -197,9 +193,6 @@ export function DataTypes() {
 
   const [isAddDataTypeDropdownOpen, setAddDataTypeDropdownOpen] = useState(false);
 
-  // Using this object because DropdownToggleAction's props doesn't accept a 'title'.
-  const extraPropsForDropdownToggleAction = { title: i18n.dataTypes.newDataType };
-
   const addDataTypesDropdownItems = useMemo(() => {
     const dropdownItems = [
       <DropdownItem
@@ -266,28 +259,33 @@ export function DataTypes() {
                     {!isReadOnly && (
                       <Dropdown
                         onSelect={() => setAddDataTypeDropdownOpen(false)}
-                        menuAppendTo={document.body}
-                        toggle={
-                          <DropdownToggle
+                        onOpenChange={setAddDataTypeDropdownOpen}
+                        popperProps={{ appendTo: document.body, position: "right" }}
+                        toggle={(toggleRef) => (
+                          <MenuToggle
+                            ref={toggleRef}
                             id="add-data-type-toggle"
-                            splitButtonItems={[
-                              <DropdownToggleAction
-                                {...extraPropsForDropdownToggleAction}
-                                key="add-data-type-action"
-                                aria-label="Add Data Type"
-                                onClick={() => addTopLevelItemDefinition({ typeRef: undefined })}
-                              >
-                                <PlusCircleIcon />
-                              </DropdownToggleAction>,
-                            ]}
-                            splitButtonVariant="action"
-                            onToggle={(_event, val) => setAddDataTypeDropdownOpen(val)}
+                            splitButtonOptions={{
+                              items: [
+                                <Tooltip key="add-data-type-action" content={i18n.dataTypes.newDataType}>
+                                  <MenuToggleAction
+                                    aria-label="Add Data Type"
+                                    onClick={() => addTopLevelItemDefinition({ typeRef: undefined })}
+                                  >
+                                    <PlusCircleIcon />
+                                  </MenuToggleAction>
+                                </Tooltip>,
+                              ],
+                              variant: "action",
+                            }}
+                            isExpanded={isAddDataTypeDropdownOpen}
+                            onClick={() => setAddDataTypeDropdownOpen((prev) => !prev)}
                           />
-                        }
-                        position={DropdownPosition.right}
+                        )}
                         isOpen={isAddDataTypeDropdownOpen}
-                        dropdownItems={addDataTypesDropdownItems}
-                      />
+                      >
+                        <DropdownList>{addDataTypesDropdownItems}</DropdownList>
+                      </Dropdown>
                     )}
                   </InputGroup>
                 </Flex>
