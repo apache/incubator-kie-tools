@@ -26,7 +26,8 @@ import { Flex, FlexItem } from "@patternfly/react-core/dist/js/layouts/Flex";
 import { Stack, StackItem } from "@patternfly/react-core/dist/js/layouts/Stack";
 import { Split, SplitItem } from "@patternfly/react-core/dist/js/layouts/Split";
 import { Form, FormGroup } from "@patternfly/react-core/dist/js/components/Form";
-import { Select, SelectOption, SelectOptionObject, SelectVariant } from "@patternfly/react-core/deprecated";
+import { MenuToggle, MenuToggleElement } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { Select, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
 import { Label } from "@patternfly/react-core/dist/js/components/Label";
 import { TrashIcon } from "@patternfly/react-icons/dist/js/icons/trash-icon";
 import { ArrowAltCircleRightIcon } from "@patternfly/react-icons/dist/js/icons/arrow-alt-circle-right-icon";
@@ -95,11 +96,10 @@ const DataTypeItem = (props: DataTypeItemProps) => {
     setValidation(onValidate(value) ? "default" : "error");
   };
 
-  const typeToggle = (isOpen: boolean) => {
-    setIsTypeSelectOpen(isOpen);
-  };
-
-  const typeSelect = (event: React.MouseEvent | React.ChangeEvent, value: string | SelectOptionObject) => {
+  const typeSelect = (
+    _event: React.MouseEvent<Element, MouseEvent> | undefined,
+    value: string | number | undefined
+  ) => {
     if (value !== typeSelection) {
       setTypeSelection(value as DDDataField["type"]);
       setIsTypeSelectOpen(false);
@@ -107,11 +107,10 @@ const DataTypeItem = (props: DataTypeItemProps) => {
     }
   };
 
-  const optypeToggle = (isOpen: boolean) => {
-    setIsOptypeSelectOpen(isOpen);
-  };
-
-  const optypeSelect = (event: React.MouseEvent | React.ChangeEvent, value: string | SelectOptionObject) => {
+  const optypeSelect = (
+    _event: React.MouseEvent<Element, MouseEvent> | undefined,
+    value: string | number | undefined
+  ) => {
     if (value !== optypeSelection) {
       setOptypeSelection(value as DDDataField["optype"]);
       setIsOptypeSelectOpen(false);
@@ -255,25 +254,37 @@ const DataTypeItem = (props: DataTypeItemProps) => {
                       <SplitItem>
                         <FormGroup fieldId="type" label="Type" isRequired={true} data-ouia-component-type="field-type">
                           <Select
-                            id="type"
-                            variant={SelectVariant.single}
                             aria-label="Select Input Type"
-                            onToggle={(_event, isOpen: boolean) => typeToggle(isOpen)}
                             onSelect={typeSelect}
-                            selections={typeSelection}
+                            selected={typeSelection}
                             isOpen={isTypeSelectOpen}
-                            placeholder="Type"
-                            className="data-type-item__type-select"
-                            menuAppendTo={"parent"}
+                            onOpenChange={setIsTypeSelectOpen}
+                            popperProps={{ appendTo: "inline" }}
+                            toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
+                              <MenuToggle
+                                id="type"
+                                ref={toggleRef}
+                                aria-label="Select Input Type"
+                                className="data-type-item__type-select"
+                                onClick={() => setIsTypeSelectOpen((isOpen) => !isOpen)}
+                                isExpanded={isTypeSelectOpen}
+                              >
+                                {typeSelection ?? "Type"}
+                              </MenuToggle>
+                            )}
                           >
-                            {typeOptions.map((option, optionIndex) => (
-                              <SelectOption
-                                key={optionIndex}
-                                value={option.value}
-                                className="ignore-onclickoutside data-type-item__type-select__option"
-                                data-ouia-component-type="select-option"
-                              />
-                            ))}
+                            <SelectList>
+                              {typeOptions.map((option, optionIndex) => (
+                                <SelectOption
+                                  key={optionIndex}
+                                  value={option.value}
+                                  className="ignore-onclickoutside data-type-item__type-select__option"
+                                  data-ouia-component-type="select-option"
+                                >
+                                  {option.value}
+                                </SelectOption>
+                              ))}
+                            </SelectList>
                           </Select>
                         </FormGroup>
                       </SplitItem>
@@ -285,25 +296,37 @@ const DataTypeItem = (props: DataTypeItemProps) => {
                           data-ouia-component-type="field-optype"
                         >
                           <Select
-                            id="optype"
-                            variant={SelectVariant.single}
                             aria-label="Select Op Type"
-                            onToggle={(_event, isOpen: boolean) => optypeToggle(isOpen)}
                             onSelect={optypeSelect}
-                            selections={optypeSelection}
+                            selected={optypeSelection}
                             isOpen={isOptypeSelectOpen}
-                            placeholder="Op Type"
-                            className="data-type-item__type-select"
-                            menuAppendTo={"parent"}
+                            onOpenChange={setIsOptypeSelectOpen}
+                            popperProps={{ appendTo: "inline" }}
+                            toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
+                              <MenuToggle
+                                id="optype"
+                                ref={toggleRef}
+                                aria-label="Select Op Type"
+                                className="data-type-item__type-select"
+                                onClick={() => setIsOptypeSelectOpen((isOpen) => !isOpen)}
+                                isExpanded={isOptypeSelectOpen}
+                              >
+                                {optypeSelection ?? "Op Type"}
+                              </MenuToggle>
+                            )}
                           >
-                            {optypeOptions.map((option, optionIndex) => (
-                              <SelectOption
-                                key={optionIndex}
-                                value={option.value}
-                                className="ignore-onclickoutside data-type-item__type-select__option"
-                                data-ouia-component-type="select-option"
-                              />
-                            ))}
+                            <SelectList>
+                              {optypeOptions.map((option, optionIndex) => (
+                                <SelectOption
+                                  key={optionIndex}
+                                  value={option.value}
+                                  className="ignore-onclickoutside data-type-item__type-select__option"
+                                  data-ouia-component-type="select-option"
+                                >
+                                  {option.value}
+                                </SelectOption>
+                              ))}
+                            </SelectList>
                           </Select>
                         </FormGroup>
                       </SplitItem>

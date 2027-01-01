@@ -19,7 +19,9 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { DropdownItem, Dropdown, KebabToggle } from "@patternfly/react-core/deprecated";
 import { Button } from "@patternfly/react-core/dist/js/components/Button";
-import { Select, SelectOption, SelectVariant } from "@patternfly/react-core/deprecated";
+import { Select, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
+import { MenuToggle, MenuToggleElement } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { Badge } from "@patternfly/react-core/dist/js/components/Badge";
 import {
   Toolbar,
   ToolbarContent,
@@ -71,13 +73,11 @@ const JobsManagementToolbar: React.FC<JobsManagementToolbarProps & OUIAProps> = 
   const [chipRemoved, setChipRemoved] = useState<boolean>(false);
   const [isKebabOpen, setIsKebabOpen] = useState<boolean>(false);
 
-  const statusMenuItems: JSX.Element[] = [
-    <SelectOption key="CANCELED" value="CANCELED" />,
-    <SelectOption key="ERROR" value="ERROR" />,
-    <SelectOption key="EXECUTED" value="EXECUTED" />,
-    <SelectOption key="RETRY" value="RETRY" />,
-    <SelectOption key="SCHEDULED" value="SCHEDULED" />,
-  ];
+  const statusMenuItems: JSX.Element[] = ["CANCELED", "ERROR", "EXECUTED", "RETRY", "SCHEDULED"].map((status) => (
+    <SelectOption key={status} value={status} hasCheckbox isSelected={selectedStatus.includes(status as JobStatus)}>
+      {status}
+    </SelectOption>
+  ));
 
   const onStatusToggle = useCallback((): void => {
     setIsExpanded((currentIsExpanded) => !currentIsExpanded);
@@ -101,15 +101,13 @@ const JobsManagementToolbar: React.FC<JobsManagementToolbarProps & OUIAProps> = 
   );
 
   const onSelect = useCallback(
-    (event, selection: JobStatus): void => {
+    (_event: React.MouseEvent<Element, MouseEvent> | undefined, selection: string | number | undefined): void => {
+      const selectionText = selection as JobStatus;
       setSelectedStatus((currentSelectedStatus) => {
-        let selectionText = event.target.id;
-        selectionText = selectionText.split("pf-random-id-")[1].split("-")[1];
-        const selectedStatusCopy = [...currentSelectedStatus];
         if (currentSelectedStatus.includes(selectionText)) {
-          return selectedStatusCopy.filter((item) => item !== selectionText);
+          return currentSelectedStatus.filter((item) => item !== selectionText);
         } else {
-          return [...selectedStatusCopy, selectionText];
+          return [...currentSelectedStatus, selectionText];
         }
       });
     },
@@ -196,16 +194,28 @@ const JobsManagementToolbar: React.FC<JobsManagementToolbarProps & OUIAProps> = 
             className="kogito-jobs-management__state-dropdown-list"
           >
             <Select
-              variant={SelectVariant.checkbox}
+              role="menu"
               aria-label="Status"
-              onToggle={onStatusToggle}
+              onOpenChange={setIsExpanded}
               onSelect={onSelect}
-              selections={selectedStatus}
+              selected={selectedStatus}
               isOpen={isExpanded}
-              placeholderText="Status"
               id="status-select"
+              popperProps={{ appendTo: "inline" }}
+              toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
+                <MenuToggle
+                  ref={toggleRef}
+                  id="status-select-toggle"
+                  aria-label="Status"
+                  onClick={onStatusToggle}
+                  isExpanded={isExpanded}
+                  badge={selectedStatus.length > 0 ? <Badge isRead>{selectedStatus.length}</Badge> : undefined}
+                >
+                  Status
+                </MenuToggle>
+              )}
             >
-              {statusMenuItems}
+              <SelectList>{statusMenuItems}</SelectList>
             </Select>
           </ToolbarFilter>
         </ToolbarGroup>

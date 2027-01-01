@@ -17,7 +17,8 @@
  * under the License.
  */
 
-import { Select, SelectOption, SelectVariant } from "@patternfly/react-core/deprecated";
+import { Select, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
+import { MenuToggle } from "@patternfly/react-core/dist/js/components/MenuToggle";
 import * as React from "react";
 import { useCallback, useEffect, useMemo } from "react";
 import * as ReactTable from "react-table";
@@ -466,11 +467,15 @@ function PmmlFunctionExpressionDocumentCell(props: React.PropsWithChildren<BeeTa
   }, [contextExpression]);
 
   const onSelect = useCallback(
-    (_event: any, newDocument: string) => {
+    (_event?: React.MouseEvent | React.ChangeEvent | undefined, newDocument?: string | number) => {
+      if (newDocument === pmmlDocument) {
+        setSelectOpen(false);
+        return;
+      }
       setSelectOpen(false);
       setExpression({
         setExpressionAction: (prev: Normalized<BoxedFunctionPmml>) => {
-          return getUpdatedExpression(prev, newDocument, "");
+          return getUpdatedExpression(prev, newDocument as string, "");
         },
         expressionChangedArgs: { action: Action.ExpressionCreated },
       });
@@ -489,27 +494,37 @@ function PmmlFunctionExpressionDocumentCell(props: React.PropsWithChildren<BeeTa
 
   return (
     <Select
+      popperProps={{ appendTo: editorRef?.current ?? "inline" }}
       className={`pmml-document-select`}
-      menuAppendTo={editorRef?.current ?? "inline"}
-      ouiaId="pmml-document-select"
-      placeholderText={i18n.noneSelected}
       aria-placeholder={PMML_BINDING_VALUE_PLACEHOLDER}
-      variant={SelectVariant.single}
-      onToggle={(_event, val) => setSelectOpen(val)}
+      onOpenChange={(val) => setSelectOpen(val)}
       onSelect={onSelect}
       isOpen={isSelectOpen}
-      selections={[pmmlDocument]}
-    >
-      {(pmmlDocuments ?? []).map(({ document }) => (
-        <SelectOption
-          data-testid={`kie-tools--bee--pmml-${document}`}
-          key={document}
-          value={document}
-          data-ouia-component-id={document}
+      selected={pmmlDocument}
+      toggle={(toggleRef) => (
+        <MenuToggle
+          ouiaId="pmml-document-select"
+          ref={toggleRef}
+          variant="plain"
+          isExpanded={isSelectOpen}
+          onClick={() => setSelectOpen(!isSelectOpen)}
         >
-          {document}
-        </SelectOption>
-      ))}
+          {pmmlDocument ?? i18n.noneSelected}
+        </MenuToggle>
+      )}
+    >
+      <SelectList>
+        {(pmmlDocuments ?? []).map(({ document }) => (
+          <SelectOption
+            data-testid={`kie-tools--bee--pmml-${document}`}
+            key={document}
+            value={document}
+            data-ouia-component-id={document}
+          >
+            {document}
+          </SelectOption>
+        ))}
+      </SelectList>
     </Select>
   );
 }
@@ -526,7 +541,7 @@ function PmmlFunctionExpressionModelCell(props: React.PropsWithChildren<BeeTable
   const { setExpression } = useBoxedExpressionEditorDispatch();
 
   const onSelect = useCallback(
-    (_event: any, newModel: string) => {
+    (_event?: React.MouseEvent | React.ChangeEvent | undefined, newModel?: string | number) => {
       setSelectOpen(false);
 
       setExpression({
@@ -535,9 +550,9 @@ function PmmlFunctionExpressionModelCell(props: React.PropsWithChildren<BeeTable
           const currentDocument =
             document.expression?.__$$element === "literalExpression" ? (document.expression.text?.__$$text ?? "") : "";
 
-          return getUpdatedExpression(prev, currentDocument, newModel);
+          return getUpdatedExpression(prev, currentDocument, newModel as string);
         },
-        expressionChangedArgs: { action: Action.LiteralTextExpressionChanged, from: "", to: newModel },
+        expressionChangedArgs: { action: Action.LiteralTextExpressionChanged, from: "", to: newModel as string },
       });
     },
     [setExpression]
@@ -586,28 +601,38 @@ function PmmlFunctionExpressionModelCell(props: React.PropsWithChildren<BeeTable
 
   return (
     <Select
+      popperProps={{ appendTo: editorRef?.current ?? "inline" }}
       className={`pmml-document-select`}
-      menuAppendTo={editorRef?.current ?? "inline"}
-      ouiaId="pmml-document-select"
-      isDisabled={!pmmlDocument}
-      placeholderText={pmmlDocument ? i18n.noneSelected : i18n.selectDocument}
+      ouiaId="pmml-model-select"
       aria-placeholder={PMML_BINDING_VALUE_PLACEHOLDER}
-      variant={SelectVariant.single}
-      onToggle={(_event, val) => setSelectOpen(val)}
+      onOpenChange={(val) => setSelectOpen(val)}
       onSelect={onSelect}
       isOpen={isSelectOpen}
-      selections={[model]}
-    >
-      {models.map(({ model }) => (
-        <SelectOption
-          data-testid={`kie-tools--bee--pmml-${model}`}
-          key={model}
-          value={model}
-          data-ouia-component-id={model}
+      selected={model}
+      toggle={(toggleRef) => (
+        <MenuToggle
+          ref={toggleRef}
+          variant="plain"
+          isExpanded={isSelectOpen}
+          isDisabled={!pmmlDocument}
+          onClick={() => setSelectOpen(!isSelectOpen)}
         >
-          {model}
-        </SelectOption>
-      ))}
+          {!pmmlDocument ? i18n.selectDocument : model !== undefined && model !== "" ? model : i18n.noneSelected}
+        </MenuToggle>
+      )}
+    >
+      <SelectList>
+        {models.map(({ model }) => (
+          <SelectOption
+            data-testid={`kie-tools--bee--pmml-${model}`}
+            key={model}
+            value={model}
+            data-ouia-component-id={model}
+          >
+            {model}
+          </SelectOption>
+        ))}
+      </SelectList>
     </Select>
   );
 }

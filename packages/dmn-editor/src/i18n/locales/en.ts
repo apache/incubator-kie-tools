@@ -118,6 +118,7 @@ export const en: DmnEditorI18n = {
     custom: "Custom",
     jumpToDefinition: "Jump to definition",
     selectDataType: "Select a data type...",
+    createDataType: (dataTypeName: string) => `Create "${dataTypeName}"`,
     checkFeelHandbook: `Check the FEEL handbook ${"{feelHandBook}"} to help you on creating your expressions.`,
     dmnTypeConstraintText: `As per the DMN specification, the ${"{typeConstraint}"} attribute lists the possible values${"{lineBreak}"}or ranges of values in the base type that are allowed in this ItemDefinition.`,
     typeConstraint: "Type Constraint",

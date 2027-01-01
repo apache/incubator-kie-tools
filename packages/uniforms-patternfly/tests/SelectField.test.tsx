@@ -24,7 +24,7 @@ import { usingUniformsContext } from "./test-utils";
 
 test("<SelectField checkboxes> - renders a set of checkboxes", () => {
   render(
-    usingUniformsContext(<SelectField onToggle={() => {}} name="x" checkboxes={true} />, {
+    usingUniformsContext(<SelectField name="x" checkboxes={true} />, {
       x: { type: String, allowedValues: ["a", "b"] },
     })
   );
@@ -35,7 +35,7 @@ test("<SelectField checkboxes> - renders a set of checkboxes", () => {
 
 test("<SelectField checkboxes> - renders a set of checkboxes with correct disabled state", () => {
   render(
-    usingUniformsContext(<SelectField onToggle={() => {}} name="x" disabled checkboxes={true} />, {
+    usingUniformsContext(<SelectField name="x" disabled checkboxes={true} />, {
       x: { type: String, allowedValues: ["a", "b"] },
     })
   );
@@ -48,7 +48,7 @@ test("<SelectField checkboxes> - renders a set of checkboxes with correct disabl
 
 test("<SelectField checkboxes> - renders a set of checkboxes with correct id (inherited)", () => {
   render(
-    usingUniformsContext(<SelectField onToggle={() => {}} name="x" checkboxes={true} />, {
+    usingUniformsContext(<SelectField name="x" checkboxes={true} />, {
       x: { type: String, allowedValues: ["a", "b"] },
     })
   );
@@ -61,7 +61,7 @@ test("<SelectField checkboxes> - renders a set of checkboxes with correct id (in
 
 test("<SelectField checkboxes> - renders a set of checkboxes with correct id (specified)", () => {
   render(
-    usingUniformsContext(<SelectField onToggle={() => {}} name="x" id="y" checkboxes={true} />, {
+    usingUniformsContext(<SelectField name="x" id="y" checkboxes={true} />, {
       x: { type: String, allowedValues: ["a", "b"] },
     })
   );
@@ -74,7 +74,7 @@ test("<SelectField checkboxes> - renders a set of checkboxes with correct id (sp
 
 test("<SelectField checkboxes> - renders a set of checkboxes with correct name", () => {
   render(
-    usingUniformsContext(<SelectField onToggle={() => {}} name="x" checkboxes={true} />, {
+    usingUniformsContext(<SelectField name="x" checkboxes={true} />, {
       x: { type: String, allowedValues: ["a", "b"] },
     })
   );
@@ -87,7 +87,7 @@ test("<SelectField checkboxes> - renders a set of checkboxes with correct name",
 
 test("<SelectField checkboxes> - renders a set of checkboxes with correct options", () => {
   render(
-    usingUniformsContext(<SelectField onToggle={() => {}} name="x" checkboxes={true} />, {
+    usingUniformsContext(<SelectField name="x" checkboxes={true} />, {
       x: { type: String, allowedValues: ["a", "b"] },
     })
   );
@@ -100,10 +100,9 @@ test("<SelectField checkboxes> - renders a set of checkboxes with correct option
 
 test("<SelectField checkboxes> - renders a set of checkboxes with correct options (transform)", () => {
   render(
-    usingUniformsContext(
-      <SelectField onToggle={() => {}} name="x" transform={(x: string) => x.toUpperCase()} checkboxes={true} />,
-      { x: { type: String, allowedValues: ["a", "b"] } }
-    )
+    usingUniformsContext(<SelectField name="x" transform={(x: string) => x.toUpperCase()} checkboxes={true} />, {
+      x: { type: String, allowedValues: ["a", "b"] },
+    })
   );
 
   expect(screen.getByTestId("select-checkbox-field")).toBeInTheDocument();
@@ -114,7 +113,7 @@ test("<SelectField checkboxes> - renders a set of checkboxes with correct option
 
 test("<SelectField checkboxes> - renders a set of checkboxes with correct value (default)", () => {
   render(
-    usingUniformsContext(<SelectField onToggle={() => {}} name="x" checkboxes={true} />, {
+    usingUniformsContext(<SelectField name="x" checkboxes={true} />, {
       x: { type: String, allowedValues: ["a", "b"] },
     })
   );
@@ -128,7 +127,7 @@ test("<SelectField checkboxes> - renders a set of checkboxes with correct value 
 test("<SelectField checkboxes> - renders a set of checkboxes with correct value (model)", () => {
   render(
     usingUniformsContext(
-      <SelectField onToggle={() => {}} name="x" checkboxes={true} />,
+      <SelectField name="x" checkboxes={true} />,
       { x: { type: String, allowedValues: ["a", "b"] } },
       { model: { x: "b" } }
     )
@@ -142,7 +141,7 @@ test("<SelectField checkboxes> - renders a set of checkboxes with correct value 
 
 test("<SelectField checkboxes> - renders a set of checkboxes with correct value (specified)", () => {
   render(
-    usingUniformsContext(<SelectField onToggle={() => {}} name="x" value="b" checkboxes={true} />, {
+    usingUniformsContext(<SelectField name="x" value="b" checkboxes={true} />, {
       x: { type: String, allowedValues: ["a", "b"] },
     })
   );
@@ -158,7 +157,7 @@ test("<SelectField checkboxes> - renders a set of checkboxes which correctly rea
 
   render(
     usingUniformsContext(
-      <SelectField onToggle={() => {}} name="x" checkboxes={true} />,
+      <SelectField name="x" checkboxes={true} />,
       { x: { type: String, allowedValues: ["a", "b"] } },
       { onChange }
     )
@@ -176,7 +175,7 @@ test("<SelectField checkboxes> - renders a set of checkboxes which correctly rea
 
   render(
     usingUniformsContext(
-      <SelectField onToggle={() => {}} name="x" checkboxes={true} />,
+      <SelectField name="x" checkboxes={true} />,
       {
         x: { type: Array },
         "x.$": { type: String, allowedValues: ["a", "b"] },
@@ -197,7 +196,7 @@ test("<SelectField checkboxes> - renders a set of checkboxes which correctly rea
 
   render(
     usingUniformsContext(
-      <SelectField onToggle={() => {}} name="x" value={["b"]} checkboxes={true} />,
+      <SelectField name="x" value={["b"]} checkboxes={true} />,
       {
         x: { type: Array },
         "x.$": { type: String, allowedValues: ["a", "b"] },
@@ -218,7 +217,7 @@ test("<SelectField checkboxes> - renders a set of checkboxes which correctly rea
 
   render(
     usingUniformsContext(
-      <SelectField onToggle={() => {}} name="x" checkboxes={true} />,
+      <SelectField name="x" checkboxes={true} />,
       { x: { type: String, allowedValues: ["a", "b"] } },
       { model: { x: "b" }, onChange }
     )
@@ -234,7 +233,7 @@ test("<SelectField checkboxes> - renders a set of checkboxes which correctly rea
 
 test("<SelectField checkboxes> - renders a label", () => {
   render(
-    usingUniformsContext(<SelectField onToggle={() => {}} name="x" label="y" checkboxes={true} />, {
+    usingUniformsContext(<SelectField name="x" label="y" checkboxes={true} />, {
       x: { type: String, allowedValues: ["a", "b"] },
     })
   );
@@ -246,7 +245,7 @@ test("<SelectField checkboxes> - renders a label", () => {
 
 test("<SelectField> - renders a select", () => {
   render(
-    usingUniformsContext(<SelectField onToggle={() => {}} name="x" />, {
+    usingUniformsContext(<SelectField name="x" />, {
       x: { type: String, allowedValues: ["a", "b"] },
     })
   );
@@ -257,7 +256,7 @@ test("<SelectField> - renders a select", () => {
 
 test("<SelectField> - renders a select with correct disabled state", () => {
   render(
-    usingUniformsContext(<SelectField onToggle={() => {}} name="x" disabled />, {
+    usingUniformsContext(<SelectField name="x" disabled />, {
       x: { type: String, allowedValues: ["a", "b"] },
     })
   );
@@ -269,7 +268,7 @@ test("<SelectField> - renders a select with correct disabled state", () => {
 
 test("<SelectField> - renders a select with correct id (specified)", () => {
   render(
-    usingUniformsContext(<SelectField onToggle={() => {}} name="x" id="y" />, {
+    usingUniformsContext(<SelectField name="x" id="y" />, {
       x: { type: String, allowedValues: ["a", "b"] },
     })
   );
@@ -281,7 +280,7 @@ test("<SelectField> - renders a select with correct id (specified)", () => {
 
 test("<SelectField> - renders a select with correct name", () => {
   render(
-    usingUniformsContext(<SelectField onToggle={() => {}} name="x" />, {
+    usingUniformsContext(<SelectField name="x" />, {
       x: { type: String, allowedValues: ["a", "b"] },
     })
   );
@@ -294,7 +293,7 @@ test("<SelectField> - renders a select with correct name", () => {
 
 test("<SelectField> - renders a select with correct options", () => {
   render(
-    usingUniformsContext(<SelectField onToggle={() => {}} name="x" />, {
+    usingUniformsContext(<SelectField name="x" />, {
       x: { type: String, allowedValues: ["a", "b"] },
     })
   );
@@ -309,7 +308,7 @@ test("<SelectField> - renders a select with correct options", () => {
 
 test("<SelectField> - renders a select with correct options (transform)", () => {
   render(
-    usingUniformsContext(<SelectField onToggle={() => {}} name="x" transform={(x: string) => x.toUpperCase()} />, {
+    usingUniformsContext(<SelectField name="x" transform={(x: string) => x.toUpperCase()} />, {
       x: { type: String, allowedValues: ["a", "b"] },
     })
   );
@@ -323,9 +322,7 @@ test("<SelectField> - renders a select with correct options (transform)", () => 
 });
 
 test("<SelectField> - renders a select with correct options (numbers)", () => {
-  render(
-    usingUniformsContext(<SelectField onToggle={() => {}} name="x" />, { x: { type: String, allowedValues: [1, 2] } })
-  );
+  render(usingUniformsContext(<SelectField name="x" />, { x: { type: String, allowedValues: [1, 2] } }));
 
   expect(screen.getByTestId("select-inputs-field")).toBeInTheDocument();
   expect(screen.getByTestId("select-inputs-field").getElementsByTagName("button")).toHaveLength(1);
@@ -337,7 +334,7 @@ test("<SelectField> - renders a select with correct options (numbers)", () => {
 
 test("<SelectField> - renders a select with correct placeholder (implicit)", () => {
   render(
-    usingUniformsContext(<SelectField onToggle={() => {}} name="x" placeholder="y" />, {
+    usingUniformsContext(<SelectField name="x" placeholder="y" />, {
       x: { type: String, allowedValues: ["a", "b"] },
     })
   );
@@ -350,7 +347,7 @@ test("<SelectField> - renders a select with correct placeholder (implicit)", () 
 
 test("<SelectField> - renders a select with correct value (default)", () => {
   render(
-    usingUniformsContext(<SelectField onToggle={() => {}} name="x" />, {
+    usingUniformsContext(<SelectField name="x" />, {
       x: { type: String, allowedValues: ["a", "b"] },
     })
   );
@@ -363,7 +360,7 @@ test("<SelectField> - renders a select with correct value (default)", () => {
 test("<SelectField> - renders a select with correct value (model)", () => {
   render(
     usingUniformsContext(
-      <SelectField onToggle={() => {}} name="x" />,
+      <SelectField name="x" />,
       { x: { type: String, allowedValues: ["a", "b"] } },
       { model: { x: "b" } }
     )
@@ -376,7 +373,7 @@ test("<SelectField> - renders a select with correct value (model)", () => {
 
 test("<SelectField> - renders a select with correct value (specified)", () => {
   render(
-    usingUniformsContext(<SelectField onToggle={() => {}} name="x" value="b" />, {
+    usingUniformsContext(<SelectField name="x" value="b" />, {
       x: { type: String, allowedValues: ["a", "b"] },
     })
   );
@@ -389,11 +386,7 @@ test("<SelectField> - renders a select with correct value (specified)", () => {
 test("<SelectField> - renders a select which correctly reacts on change", () => {
   const onChange = jest.fn();
   render(
-    usingUniformsContext(
-      <SelectField onToggle={() => {}} name="x" />,
-      { x: { type: String, allowedValues: ["a", "b"] } },
-      { onChange }
-    )
+    usingUniformsContext(<SelectField name="x" />, { x: { type: String, allowedValues: ["a", "b"] } }, { onChange })
   );
 
   expect(screen.getByTestId("select-inputs-field")).toBeInTheDocument();
@@ -409,7 +402,7 @@ test("<SelectField> - renders a select which correctly reacts on change (array)"
 
   render(
     usingUniformsContext(
-      <SelectField onToggle={() => {}} name="x" value={undefined} />,
+      <SelectField name="x" value={undefined} />,
       {
         x: { type: Array },
         "x.$": { type: String, allowedValues: ["a", "b"] },
@@ -431,7 +424,7 @@ test("<SelectField> - renders a select which correctly reacts on change (placeho
 
   render(
     usingUniformsContext(
-      <SelectField onToggle={() => {}} name="x" placeholder={"test"} />,
+      <SelectField name="x" placeholder={"test"} />,
       { x: { type: String, allowedValues: ["a", "b"] } },
       { onChange }
     )
@@ -450,7 +443,7 @@ test("<SelectField> - renders a select which correctly reacts on change (same va
 
   render(
     usingUniformsContext(
-      <SelectField onToggle={() => {}} name="x" />,
+      <SelectField name="x" />,
       { x: { type: String, allowedValues: ["a", "b"] } },
       { model: { x: "b" }, onChange }
     )
@@ -466,7 +459,7 @@ test("<SelectField> - renders a select which correctly reacts on change (same va
 
 test("<SelectField> - renders a label", () => {
   render(
-    usingUniformsContext(<SelectField onToggle={() => {}} required={false} name="x" label="y" />, {
+    usingUniformsContext(<SelectField required={false} name="x" label="y" />, {
       x: { type: String, allowedValues: ["a", "b"] },
     })
   );
@@ -478,7 +471,7 @@ test("<SelectField> - renders a label", () => {
 
 test("<SelectField> - renders a label", () => {
   render(
-    usingUniformsContext(<SelectField onToggle={() => {}} required={true} name="x" label="y" />, {
+    usingUniformsContext(<SelectField required={true} name="x" label="y" />, {
       x: { type: String, allowedValues: ["a", "b"] },
     })
   );
@@ -490,7 +483,7 @@ test("<SelectField> - renders a label", () => {
 
 test("<SelectField> - renders a number label", () => {
   render(
-    usingUniformsContext(<SelectField onToggle={() => {}} required={true} name="x" label={1} />, {
+    usingUniformsContext(<SelectField required={true} name="x" label={1} />, {
       x: { type: Number, allowedValues: [1, 2] },
     })
   );

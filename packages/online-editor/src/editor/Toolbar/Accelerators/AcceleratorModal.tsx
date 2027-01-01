@@ -35,7 +35,6 @@ import {
 } from "../../../authSessions/CompatibleAuthSessions";
 import { AuthProvider, AuthProviderGroup, AuthProviderType } from "../../../authProviders/AuthProvidersApi";
 import { AuthSessionSelect } from "../../../authSessions/AuthSessionSelect";
-import { SelectPosition } from "@patternfly/react-core/deprecated";
 import { useAuthProvider, useAuthProviders } from "../../../authProviders/AuthProvidersContext";
 import { useAuthSession, useAuthSessions } from "../../../authSessions/AuthSessionsContext";
 import { AccountsDispatchActionKind, useAccountsDispatch } from "../../../accounts/AccountsContext";
@@ -138,7 +137,7 @@ export function AcceleratorModal(props: Props) {
                   accountsDispatch({ kind: AccountsDispatchActionKind.CLOSE });
                 }}
                 isPlain={false}
-                position={SelectPosition.right}
+                position="right"
                 filter={gitAuthSessionSelectFilter()}
                 showOnlyThisAuthProviderGroupWhenConnectingToNewAccount={AuthProviderGroup.GIT}
               />

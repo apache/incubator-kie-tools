@@ -20,15 +20,21 @@
 import { Button } from "@patternfly/react-core/dist/js/components/Button";
 import { Form, FormGroup, FormHelperText } from "@patternfly/react-core/dist/js/components/Form";
 import { Modal, ModalVariant } from "@patternfly/react-core/dist/js/components/Modal";
-import { Select, SelectGroup, SelectOption, SelectVariant } from "@patternfly/react-core/deprecated";
-
+import { MenuToggle, MenuToggleElement } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { Select, SelectGroup, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
+import {
+  TextInputGroup,
+  TextInputGroupMain,
+  TextInputGroupUtilities,
+} from "@patternfly/react-core/dist/js/components/TextInputGroup";
+import { TimesIcon } from "@patternfly/react-icons/dist/js/icons/times-icon";
 import { Text, TextContent } from "@patternfly/react-core/dist/js/components/Text";
 import { TextInput } from "@patternfly/react-core/dist/js/components/TextInput";
 import { ValidatedOptions } from "@patternfly/react-core/dist/js/helpers";
 import { ExclamationCircleIcon } from "@patternfly/react-icons/dist/js/icons/exclamation-circle-icon";
 import { ServerRef } from "isomorphic-git";
 import * as React from "react";
-import { useImperativeHandle, useMemo, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { AuthProviderGroup } from "../authProviders/AuthProvidersApi";
 import { AuthSessionSelect } from "../authSessions/AuthSessionSelect";
 import { authSessionsSelectFilterCompatibleWithGitUrlDomain } from "../authSessions/CompatibleAuthSessions";
@@ -61,11 +67,151 @@ export interface AdvancedImportModalProps {
   insecurelyDisableTlsCertificateValidation: boolean;
   setInsecurelyDisableTlsCertificateValidation: React.Dispatch<React.SetStateAction<boolean>>;
 }
+const GIT_REF_NAME_POPPER_PROPS = { appendTo: () => document.body };
+
+function GitRefNameTypeaheadSelect({
+  isDisabled,
+  selected,
+  setSelected,
+  gitServerRefsByType,
+}: {
+  isDisabled: boolean;
+  selected: string;
+  setSelected: (newSelected: string) => void;
+  gitServerRefsByType: Map<GitRefType, ServerRef[]> | undefined;
+}) {
+  const [isOpen, setOpen] = useState(false);
+  const [inputValue, setInputValue] = useState(selected);
+  const [filterValue, setFilterValue] = useState("");
+  const textInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setInputValue(selected);
+    setFilterValue("");
+  }, [selected]);
+
+  const groups = useMemo(() => {
+    const normalizedFilter = filterValue.toLowerCase();
+    return [...(gitServerRefsByType?.entries() ?? [])]
+      .sort(([a], [b]) => (a > b ? 1 : -1))
+      .filter(([type]) => type === GitRefType.BRANCH || type === GitRefType.TAG)
+      .map(([type, gitServerRefs]) => ({
+        type,
+        names: gitServerRefs
+          .map(({ ref }) => getGitRefName(ref))
+          .filter((name) => !normalizedFilter || name.toLowerCase().includes(normalizedFilter)),
+      }))
+      .filter(({ names }) => names.length > 0);
+  }, [gitServerRefsByType, filterValue]);
+
+  const onSelect = useCallback(
+    (_event: React.MouseEvent<Element, MouseEvent> | undefined, value: string | number | undefined) => {
+      if (value === undefined) {
+        return;
+      }
+      setSelected(String(value));
+      setInputValue(String(value));
+      setFilterValue("");
+      setOpen(false);
+    },
+    [setSelected]
+  );
+
+  const onTextInputChange = useCallback((_event: React.FormEvent<HTMLInputElement>, value: string) => {
+    setInputValue(value);
+    setFilterValue(value);
+    setOpen(true);
+  }, []);
+
+  const onClearButtonClick = useCallback(() => {
+    setInputValue("");
+    setFilterValue("");
+    textInputRef.current?.focus();
+  }, []);
+
+  const onBlur = useCallback(() => {
+    setInputValue(selected);
+    setFilterValue("");
+  }, [selected]);
+
+  const toggle = useCallback(
+    (toggleRef: React.Ref<MenuToggleElement>) => (
+      <MenuToggle
+        ref={toggleRef}
+        variant="typeahead"
+        aria-label="Branch/Tag typeahead menu toggle"
+        onClick={() => {
+          setOpen((prev) => !prev);
+          textInputRef.current?.focus();
+        }}
+        isExpanded={isOpen}
+        isDisabled={isDisabled}
+        isFullWidth={true}
+      >
+        <TextInputGroup isPlain>
+          <TextInputGroupMain
+            value={inputValue}
+            onClick={() => setOpen(true)}
+            onChange={onTextInputChange}
+            onBlur={onBlur}
+            id="gitRefName"
+            autoComplete="off"
+            innerRef={textInputRef}
+            placeholder="Select a branch or tag"
+            role="combobox"
+            isExpanded={isOpen}
+            aria-controls="git-ref-name-typeahead-listbox"
+          />
+          <TextInputGroupUtilities {...(!inputValue ? { style: { display: "none" } } : {})}>
+            <Button variant="plain" onClick={onClearButtonClick} aria-label="Clear input value">
+              <TimesIcon aria-hidden />
+            </Button>
+          </TextInputGroupUtilities>
+        </TextInputGroup>
+      </MenuToggle>
+    ),
+    [inputValue, isDisabled, isOpen, onBlur, onClearButtonClick, onTextInputChange]
+  );
+
+  return (
+    <Select
+      id="git-ref-name-typeahead-select"
+      isOpen={isOpen}
+      selected={selected}
+      onSelect={onSelect}
+      onOpenChange={setOpen}
+      toggle={toggle}
+      popperProps={GIT_REF_NAME_POPPER_PROPS}
+      maxMenuHeight="400px"
+      isScrollable={true}
+      shouldFocusFirstItemOnOpen={false}
+    >
+      {groups.length === 0 ? (
+        <SelectList id="git-ref-name-typeahead-listbox">
+          <SelectOption isDisabled={true}>No results found</SelectOption>
+        </SelectList>
+      ) : (
+        <div id="git-ref-name-typeahead-listbox" onMouseDown={(e) => e.preventDefault()}>
+          {groups.map(({ type, names }) => (
+            <SelectGroup key={type} label={getGitRefTypeLabel(type)}>
+              <SelectList>
+                {names.map((name) => (
+                  <SelectOption key={name} value={name}>
+                    {name}
+                  </SelectOption>
+                ))}
+              </SelectList>
+            </SelectGroup>
+          ))}
+        </div>
+      )}
+    </Select>
+  );
+}
 
 export const AdvancedImportModal = React.forwardRef<AdvancedImportModalRef, AdvancedImportModalProps>(
   (props, forwardedRef) => {
     const [isModalOpen, setModalOpen] = useState(false);
-    const [isGitRefNameSelectorOpen, setGitRefNameSelectorOpen] = useState(false);
     const { i18n } = useOnlineI18n();
 
     useImperativeHandle(
@@ -199,33 +345,12 @@ export const AdvancedImportModal = React.forwardRef<AdvancedImportModalRef, Adva
                 label="Branch/Tag"
                 isRequired={true}
               >
-                <Select
+                <GitRefNameTypeaheadSelect
                   isDisabled={props.validation.option !== ValidatedOptions.success}
-                  variant={SelectVariant.typeahead}
-                  selections={props.gitRefName}
-                  isOpen={isGitRefNameSelectorOpen}
-                  onToggle={(_event, val) => setGitRefNameSelectorOpen(val)}
-                  isGrouped={true}
-                  onSelect={(e, value) => {
-                    props.setGitRefName(value as string);
-                    setGitRefNameSelectorOpen(false);
-                  }}
-                  menuAppendTo={document.body}
-                  maxHeight={"400px"}
-                >
-                  {[...(gitServerRefsByType?.entries() ?? [])]
-                    .sort(([a], [b]) => (a > b ? 1 : -1))
-                    .filter(([type]) => type === GitRefType.BRANCH || type === GitRefType.TAG)
-                    .map(([type, gitServerRefs]) => (
-                      <SelectGroup key={type} label={getGitRefTypeLabel(type)}>
-                        {gitServerRefs.map(({ ref }) => (
-                          <SelectOption key={ref} value={getGitRefName(ref)}>
-                            {getGitRefName(ref)}
-                          </SelectOption>
-                        ))}
-                      </SelectGroup>
-                    ))}
-                </Select>
+                  selected={props.gitRefName}
+                  setSelected={props.setGitRefName}
+                  gitServerRefsByType={gitServerRefsByType}
+                />
                 <HelperText>{props.validation.option !== "success" && props.validation.helperText}</HelperText>
               </FormGroup>
             </Form>

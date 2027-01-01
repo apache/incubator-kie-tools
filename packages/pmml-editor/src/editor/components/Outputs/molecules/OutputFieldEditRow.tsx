@@ -22,7 +22,8 @@ import { TextInput } from "@patternfly/react-core/dist/js/components/TextInput";
 import { Stack, StackItem } from "@patternfly/react-core/dist/js/layouts/Stack";
 import { Split, SplitItem } from "@patternfly/react-core/dist/js/layouts/Split";
 import { FormGroup } from "@patternfly/react-core/dist/js/components/Form";
-import { Select, SelectOption, SelectVariant } from "@patternfly/react-core/deprecated";
+import { MenuToggle, MenuToggleElement } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { Select, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
 import "./OutputFieldRow.scss";
 import { DataType, OpType, OutputField, RankOrder, ResultFeature } from "@kie-tools/pmml-editor-marshaller";
 import { OutputLabelsEditMode } from "../atoms";
@@ -111,9 +112,6 @@ const OutputFieldEditRow = (props: OutputFieldEditRowProps) => {
   }, [props]);
 
   const [isTypeSelectOpen, setIsTypeSelectOpen] = useState(false);
-  const typeToggle = (isOpen: boolean) => {
-    setIsTypeSelectOpen(isOpen);
-  };
 
   const ref = useOnclickOutside(
     () => {
@@ -206,28 +204,40 @@ const OutputFieldEditRow = (props: OutputFieldEditRowProps) => {
                 data-ouia-component-id="select-output-field-type"
               >
                 <Select
-                  id="output-dataType"
-                  name="output-dataType"
                   aria-label="Select Input"
                   aria-describedby="output-dataType-helper"
                   className="ignore-onclickoutside"
-                  variant={SelectVariant.single}
-                  onToggle={(_event, isOpen: boolean) => typeToggle(isOpen)}
-                  onSelect={(event: any, selection: any, isPlaceholder: boolean) => {
+                  onSelect={(_event, selection) => {
                     setIsTypeSelectOpen(false);
-                    setDataType(isPlaceholder ? undefined : selection);
+                    setDataType(selection as DataType);
                     onCommit({
-                      dataType: isPlaceholder ? undefined : selection,
+                      dataType: selection as DataType,
                     });
                   }}
-                  selections={dataType}
+                  selected={dataType}
                   isOpen={isTypeSelectOpen}
-                  placeholder="Type"
-                  menuAppendTo={"parent"}
+                  onOpenChange={setIsTypeSelectOpen}
+                  popperProps={{ appendTo: "inline" }}
+                  toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
+                    <MenuToggle
+                      id="output-dataType"
+                      ref={toggleRef}
+                      aria-label="Select Input"
+                      onClick={() => setIsTypeSelectOpen((isOpen) => !isOpen)}
+                      isExpanded={isTypeSelectOpen}
+                      isFullWidth={true}
+                    >
+                      {dataType ?? "Type"}
+                    </MenuToggle>
+                  )}
                 >
-                  {dataTypes.map((dt, _index) => (
-                    <SelectOption key={_index} value={dt} data-ouia-component-type="select-option" />
-                  ))}
+                  <SelectList>
+                    {dataTypes.map((dt, _index) => (
+                      <SelectOption key={_index} value={dt} data-ouia-component-type="select-option">
+                        {dt}
+                      </SelectOption>
+                    ))}
+                  </SelectList>
                 </Select>
               </FormGroup>
             </SplitItem>

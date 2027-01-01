@@ -66,7 +66,7 @@ test.describe("Decision Table - Cells Data Type", () => {
       await beePropertiesPanel.decisionTableOutputHeader.setExpressionCustomDataType({ newDataType: "testType" });
 
       await expect(beePropertiesPanel.decisionTableOutputHeader.getColumnDataType()).not.toBeAttached();
-      await expect(beePropertiesPanel.decisionTableOutputHeader.getDataType()).toHaveValue(/^testType\s$/i);
+      await expect(beePropertiesPanel.decisionTableOutputHeader.getDataType()).toHaveValue("testType");
     });
 
     test("Decision table output column type shouldn't be there after deleting one output column", async ({
@@ -259,8 +259,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         await bee.expression.asDecisionTable().inputHeaderAt(0).select();
         await beePropertiesPanel.decisionTableInputHeader.setCustomDataType({ newDataType: "enumType" });
 
-        // Using RegExp matcher as it will check for &nbsp; characters as well.
-        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue(/^\s*enumType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue("enumType");
         await expect(beePropertiesPanel.decisionTableInputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputHeader.expectConstraintButtonsToBeDisabled();
         await expect(beePropertiesPanel.decisionTableInputHeader.getEnumerationValueAt(0)).toHaveValue("foo");
@@ -268,7 +267,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         await expect(beePropertiesPanel.decisionTableInputHeader.getEnumerationValueAt(2)).toHaveValue("baz");
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 1 }).select();
-        await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toHaveValue(/^\s*enumType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toHaveValue("enumType");
         await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableInputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputRule.expectConstraintButtonsToBeDisabled();
@@ -288,8 +287,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         await bee.expression.asDecisionTable().inputHeaderAt(0).select();
         await beePropertiesPanel.decisionTableInputHeader.setCustomDataType({ newDataType: "enumType" });
 
-        // Using RegExp matcher as it will check for &nbsp; characters as well.
-        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue(/^\s*enumType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue("enumType");
         await expect(beePropertiesPanel.decisionTableInputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputHeader.expectConstraintButtonsToBeDisabled();
         await expect(beePropertiesPanel.decisionTableInputHeader.getEnumerationValueAt(0)).toHaveValue("foo");
@@ -302,7 +300,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
 
         await editor.changeTab({ tab: TabName.EDITOR });
         await bee.expression.asDecisionTable().inputHeaderAt(0).select();
-        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue(/^\s*enumType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue("enumType");
         await expect(beePropertiesPanel.decisionTableInputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputHeader.expectConstraintButtonsToBeDisabled();
         await expect(beePropertiesPanel.decisionTableInputHeader.getEnumerationValueAt(0)).toHaveValue("foo");
@@ -311,7 +309,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         await expect(beePropertiesPanel.decisionTableInputHeader.getEnumerationValueAt(3)).toHaveValue("qux");
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 1 }).select();
-        await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toHaveValue(/^\s*enumType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toHaveValue("enumType");
         await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableInputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputRule.expectConstraintButtonsToBeDisabled();
@@ -330,8 +328,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         await bee.expression.asDecisionTable().inputHeaderAt(0).select();
         await beePropertiesPanel.decisionTableInputHeader.setCustomDataType({ newDataType: "rangeType" });
 
-        // Using RegExp matcher as it will check for &nbsp; characters as well.
-        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue(/^\s*rangeType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue("rangeType");
         await expect(beePropertiesPanel.decisionTableInputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputHeader.expectConstraintButtonsToBeDisabled();
 
@@ -343,7 +340,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         ).toHaveValue("200");
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 1 }).select();
-        await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toHaveValue(/^\s*rangeType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toHaveValue("rangeType");
         await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableInputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputRule.expectConstraintButtonsToBeDisabled();
@@ -366,8 +363,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         await bee.expression.asDecisionTable().inputHeaderAt(0).select();
         await beePropertiesPanel.decisionTableInputHeader.setCustomDataType({ newDataType: "rangeType" });
 
-        // Using RegExp matcher as it will check for &nbsp; characters as well.
-        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue(/^\s*rangeType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue("rangeType");
         await expect(beePropertiesPanel.decisionTableInputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputHeader.expectConstraintButtonsToBeDisabled();
         await expect(
@@ -383,7 +379,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
 
         await editor.changeTab({ tab: TabName.EDITOR });
         await bee.expression.asDecisionTable().inputHeaderAt(0).select();
-        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue(/^\s*rangeType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue("rangeType");
         await expect(beePropertiesPanel.decisionTableInputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputHeader.expectConstraintButtonsToBeDisabled();
         await expect(
@@ -394,7 +390,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         ).toHaveValue("200");
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 1 }).select();
-        await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toHaveValue(/^\s*rangeType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toHaveValue("rangeType");
         await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableInputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputRule.expectConstraintButtonsToBeDisabled();
@@ -415,14 +411,13 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         await bee.expression.asDecisionTable().inputHeaderAt(0).select();
         await beePropertiesPanel.decisionTableInputHeader.setCustomDataType({ newDataType: "expressionType" });
 
-        // Using RegExp matcher as it will check for &nbsp; characters as well.
-        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue(/^\s*expressionType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue("expressionType");
         await expect(beePropertiesPanel.decisionTableInputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputHeader.expectConstraintButtonsToBeDisabled();
         await expect(beePropertiesPanel.decisionTableInputHeader.getExpressionConstraintValue()).toHaveText("> 20");
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 1 }).select();
-        await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toHaveValue(/^\s*expressionType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toHaveValue("expressionType");
         await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableInputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputRule.expectConstraintButtonsToBeDisabled();
@@ -440,8 +435,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         await bee.expression.asDecisionTable().inputHeaderAt(0).select();
         await beePropertiesPanel.decisionTableInputHeader.setCustomDataType({ newDataType: "expressionType" });
 
-        // Using RegExp matcher as it will check for &nbsp; characters as well.
-        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue(/^\s*expressionType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue("expressionType");
         await expect(beePropertiesPanel.decisionTableInputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputHeader.expectConstraintButtonsToBeDisabled();
         await expect(beePropertiesPanel.decisionTableInputHeader.getExpressionConstraintValue()).toHaveText("> 20");
@@ -452,13 +446,13 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
 
         await editor.changeTab({ tab: TabName.EDITOR });
         await bee.expression.asDecisionTable().inputHeaderAt(0).select();
-        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue(/^\s*expressionType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue("expressionType");
         await expect(beePropertiesPanel.decisionTableInputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputHeader.expectConstraintButtonsToBeDisabled();
         await expect(beePropertiesPanel.decisionTableInputHeader.getExpressionConstraintValue()).toHaveText("< 30");
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 1 }).select();
-        await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toHaveValue(/^\s*expressionType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toHaveValue("expressionType");
         await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableInputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputRule.expectConstraintButtonsToBeDisabled();
@@ -474,14 +468,13 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         await bee.expression.asDecisionTable().inputHeaderAt(0).select();
         await beePropertiesPanel.decisionTableInputHeader.setCustomDataType({ newDataType: "noneType" });
 
-        // Using RegExp matcher as it will check for &nbsp; characters as well.
-        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue(/^\s*noneType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue("noneType");
         await expect(beePropertiesPanel.decisionTableInputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputHeader.expectConstraintButtonsToBeDisabled();
         await expect(beePropertiesPanel.decisionTableInputHeader.getNoneConstraint()).toBeAttached();
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 1 }).select();
-        await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toHaveValue(/^\s*noneType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toHaveValue("noneType");
         await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableInputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputRule.expectConstraintButtonsToBeDisabled();
@@ -497,8 +490,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         await bee.expression.asDecisionTable().inputHeaderAt(0).select();
         await beePropertiesPanel.decisionTableInputHeader.setCustomDataType({ newDataType: "enumType" });
 
-        // Using RegExp matcher as it will check for &nbsp; characters as well.
-        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue(/^\s*enumType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue("enumType");
         await expect(beePropertiesPanel.decisionTableInputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputHeader.expectConstraintButtonsToBeDisabled();
         await expect(beePropertiesPanel.decisionTableInputHeader.getEnumerationValueAt(0)).toHaveValue("foo");
@@ -506,7 +498,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         await expect(beePropertiesPanel.decisionTableInputHeader.getEnumerationValueAt(2)).toHaveValue("baz");
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 1 }).select();
-        await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toHaveValue(/^\s*enumType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toHaveValue("enumType");
         await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableInputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputRule.expectConstraintButtonsToBeDisabled();
@@ -516,7 +508,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
 
         await bee.expression.asDecisionTable().inputHeaderAt(0).select();
         await beePropertiesPanel.decisionTableInputHeader.setCustomDataType({ newDataType: "rangeType" });
-        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue(/^\s*rangeType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue("rangeType");
         await expect(beePropertiesPanel.decisionTableInputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputHeader.expectConstraintButtonsToBeDisabled();
         await expect(
@@ -527,7 +519,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         ).toHaveValue("200");
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 1 }).select();
-        await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toHaveValue(/^\s*rangeType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toHaveValue("rangeType");
         await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableInputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputRule.expectConstraintButtonsToBeDisabled();
@@ -540,13 +532,13 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
 
         await bee.expression.asDecisionTable().inputHeaderAt(0).select();
         await beePropertiesPanel.decisionTableInputHeader.setCustomDataType({ newDataType: "expressionType" });
-        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue(/^\s*expressionType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue("expressionType");
         await expect(beePropertiesPanel.decisionTableInputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputHeader.expectConstraintButtonsToBeDisabled();
         await expect(beePropertiesPanel.decisionTableInputHeader.getExpressionConstraintValue()).toHaveText("> 20");
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 1 }).select();
-        await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toHaveValue(/^\s*expressionType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toHaveValue("expressionType");
         await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableInputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputRule.expectConstraintButtonsToBeDisabled();
@@ -554,13 +546,13 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
 
         await bee.expression.asDecisionTable().inputHeaderAt(0).select();
         await beePropertiesPanel.decisionTableInputHeader.setCustomDataType({ newDataType: "noneType" });
-        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue(/^\s*noneType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputHeader.getDataType()).toHaveValue("noneType");
         await expect(beePropertiesPanel.decisionTableInputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputHeader.expectConstraintButtonsToBeDisabled();
         await expect(beePropertiesPanel.decisionTableInputHeader.getNoneConstraint()).toBeAttached();
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 1 }).select();
-        await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toHaveValue(/^\s*noneType\s$/i);
+        await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toHaveValue("noneType");
         await expect(beePropertiesPanel.decisionTableInputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableInputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableInputRule.expectConstraintButtonsToBeDisabled();
@@ -578,10 +570,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         await bee.expression.asDecisionTable().outputHeaderAt(0).select();
         await beePropertiesPanel.decisionTableOutputHeader.setExpressionCustomDataType({ newDataType: "enumType" });
 
-        // Using RegExp matcher as it will check for &nbsp; characters as well.
-        await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue(
-          /^\s*enumType\s$/i
-        );
+        await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue("enumType");
         await expect(beePropertiesPanel.decisionTableOutputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputHeader.expectConstraintButtonsToBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputHeader.getEnumerationValueAt(0)).toHaveValue("foo");
@@ -589,7 +578,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         await expect(beePropertiesPanel.decisionTableOutputHeader.getEnumerationValueAt(2)).toHaveValue("baz");
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 2 }).select();
-        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue(/^\s*enumType\s$/i);
+        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue("enumType");
         await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputRule.expectConstraintButtonsToBeDisabled();
@@ -609,10 +598,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         await bee.expression.asDecisionTable().outputHeaderAt(0).select();
         await beePropertiesPanel.decisionTableOutputHeader.setExpressionCustomDataType({ newDataType: "enumType" });
 
-        // Using RegExp matcher as it will check for &nbsp; characters as well.
-        await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue(
-          /^\s*enumType\s$/i
-        );
+        await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue("enumType");
         await expect(beePropertiesPanel.decisionTableOutputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputHeader.expectConstraintButtonsToBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputHeader.getEnumerationValueAt(0)).toHaveValue("foo");
@@ -625,9 +611,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
 
         await editor.changeTab({ tab: TabName.EDITOR });
         await bee.expression.asDecisionTable().outputHeaderAt(0).select();
-        await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue(
-          /^\s*enumType\s$/i
-        );
+        await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue("enumType");
         await expect(beePropertiesPanel.decisionTableOutputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputHeader.expectConstraintButtonsToBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputHeader.getEnumerationValueAt(0)).toHaveValue("foo");
@@ -636,7 +620,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         await expect(beePropertiesPanel.decisionTableOutputHeader.getEnumerationValueAt(3)).toHaveValue("qux");
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 2 }).select();
-        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue(/^\s*enumType\s$/i);
+        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue("enumType");
         await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputRule.expectConstraintButtonsToBeDisabled();
@@ -655,10 +639,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         await bee.expression.asDecisionTable().outputHeaderAt(0).select();
         await beePropertiesPanel.decisionTableOutputHeader.setExpressionCustomDataType({ newDataType: "rangeType" });
 
-        // Using RegExp matcher as it will check for &nbsp; characters as well.
-        await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue(
-          /^\s*rangeType\s$/i
-        );
+        await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue("rangeType");
         await expect(beePropertiesPanel.decisionTableOutputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputHeader.expectConstraintButtonsToBeDisabled();
 
@@ -670,7 +651,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         ).toHaveValue("200");
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 2 }).select();
-        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue(/^\s*rangeType\s$/i);
+        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue("rangeType");
         await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputRule.expectConstraintButtonsToBeDisabled();
@@ -693,10 +674,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         await bee.expression.asDecisionTable().outputHeaderAt(0).select();
         await beePropertiesPanel.decisionTableOutputHeader.setExpressionCustomDataType({ newDataType: "rangeType" });
 
-        // Using RegExp matcher as it will check for &nbsp; characters as well.
-        await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue(
-          /^\s*rangeType\s$/i
-        );
+        await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue("rangeType");
         await expect(beePropertiesPanel.decisionTableOutputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputHeader.expectConstraintButtonsToBeDisabled();
         await expect(
@@ -712,9 +690,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
 
         await editor.changeTab({ tab: TabName.EDITOR });
         await bee.expression.asDecisionTable().outputHeaderAt(0).select();
-        await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue(
-          /^\s*rangeType\s$/i
-        );
+        await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue("rangeType");
         await expect(beePropertiesPanel.decisionTableOutputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputHeader.expectConstraintButtonsToBeDisabled();
         await expect(
@@ -725,7 +701,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         ).toHaveValue("200");
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 2 }).select();
-        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue(/^\s*rangeType\s$/i);
+        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue("rangeType");
         await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputRule.expectConstraintButtonsToBeDisabled();
@@ -748,16 +724,15 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
           newDataType: "expressionType",
         });
 
-        // Using RegExp matcher as it will check for &nbsp; characters as well.
         await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue(
-          /^\s*expressionType\s$/i
+          "expressionType"
         );
         await expect(beePropertiesPanel.decisionTableOutputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputHeader.expectConstraintButtonsToBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionConstraintValue()).toHaveText("> 20");
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 2 }).select();
-        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue(/^\s*expressionType\s$/i);
+        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue("expressionType");
         await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputRule.expectConstraintButtonsToBeDisabled();
@@ -777,9 +752,8 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
           newDataType: "expressionType",
         });
 
-        // Using RegExp matcher as it will check for &nbsp; characters as well.
         await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue(
-          /^\s*expressionType\s$/i
+          "expressionType"
         );
         await expect(beePropertiesPanel.decisionTableOutputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputHeader.expectConstraintButtonsToBeDisabled();
@@ -792,14 +766,14 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         await editor.changeTab({ tab: TabName.EDITOR });
         await bee.expression.asDecisionTable().outputHeaderAt(0).select();
         await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue(
-          /^\s*expressionType\s$/i
+          "expressionType"
         );
         await expect(beePropertiesPanel.decisionTableOutputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputHeader.expectConstraintButtonsToBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionConstraintValue()).toHaveText("< 30");
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 2 }).select();
-        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue(/^\s*expressionType\s$/i);
+        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue("expressionType");
         await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputRule.expectConstraintButtonsToBeDisabled();
@@ -815,16 +789,13 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         await bee.expression.asDecisionTable().outputHeaderAt(0).select();
         await beePropertiesPanel.decisionTableOutputHeader.setExpressionCustomDataType({ newDataType: "noneType" });
 
-        // Using RegExp matcher as it will check for &nbsp; characters as well.
-        await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue(
-          /^\s*noneType\s$/i
-        );
+        await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue("noneType");
         await expect(beePropertiesPanel.decisionTableOutputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputHeader.expectConstraintButtonsToBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputHeader.getNoneConstraint()).toBeAttached();
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 2 }).select();
-        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue(/^\s*noneType\s$/i);
+        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue("noneType");
         await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputRule.expectConstraintButtonsToBeDisabled();
@@ -840,10 +811,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         await bee.expression.asDecisionTable().outputHeaderAt(0).select();
         await beePropertiesPanel.decisionTableOutputHeader.setExpressionCustomDataType({ newDataType: "enumType" });
 
-        // Using RegExp matcher as it will check for &nbsp; characters as well.
-        await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue(
-          /^\s*enumType\s$/i
-        );
+        await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue("enumType");
         await expect(beePropertiesPanel.decisionTableOutputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputHeader.expectConstraintButtonsToBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputHeader.getEnumerationValueAt(0)).toHaveValue("foo");
@@ -851,7 +819,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         await expect(beePropertiesPanel.decisionTableOutputHeader.getEnumerationValueAt(2)).toHaveValue("baz");
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 2 }).select();
-        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue(/^\s*enumType\s$/i);
+        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue("enumType");
         await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputRule.expectConstraintButtonsToBeDisabled();
@@ -861,9 +829,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
 
         await bee.expression.asDecisionTable().outputHeaderAt(0).select();
         await beePropertiesPanel.decisionTableOutputHeader.setExpressionCustomDataType({ newDataType: "rangeType" });
-        await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue(
-          /^\s*rangeType\s$/i
-        );
+        await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue("rangeType");
         await expect(beePropertiesPanel.decisionTableOutputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputHeader.expectConstraintButtonsToBeDisabled();
         await expect(
@@ -874,7 +840,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         ).toHaveValue("200");
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 2 }).select();
-        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue(/^\s*rangeType\s$/i);
+        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue("rangeType");
         await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputRule.expectConstraintButtonsToBeDisabled();
@@ -890,14 +856,14 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
           newDataType: "expressionType",
         });
         await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue(
-          /^\s*expressionType\s$/i
+          "expressionType"
         );
         await expect(beePropertiesPanel.decisionTableOutputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputHeader.expectConstraintButtonsToBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionConstraintValue()).toHaveText("> 20");
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 2 }).select();
-        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue(/^\s*expressionType\s$/i);
+        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue("expressionType");
         await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputRule.expectConstraintButtonsToBeDisabled();
@@ -905,15 +871,13 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
 
         await bee.expression.asDecisionTable().outputHeaderAt(0).select();
         await beePropertiesPanel.decisionTableOutputHeader.setExpressionCustomDataType({ newDataType: "noneType" });
-        await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue(
-          /^\s*noneType\s$/i
-        );
+        await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionDataType()).toHaveValue("noneType");
         await expect(beePropertiesPanel.decisionTableOutputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputHeader.expectConstraintButtonsToBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputHeader.getNoneConstraint()).toBeAttached();
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 2 }).select();
-        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue(/^\s*noneType\s$/i);
+        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue("noneType");
         await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputRule.expectConstraintButtonsToBeDisabled();
@@ -934,12 +898,12 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
 
         await bee.expression.asDecisionTable().expressionHeaderCell.select();
         await beePropertiesPanel.decisionTableOutputHeader.setCustomDataType({ newDataType: "enumType" });
-        await expect(beePropertiesPanel.decisionTableOutputHeader.getDataType()).toHaveValue(/^\s*enumType\s$/i);
+        await expect(beePropertiesPanel.decisionTableOutputHeader.getDataType()).toHaveValue("enumType");
         await expect(beePropertiesPanel.decisionTableOutputHeader.getConstraintSection()).not.toBeAttached();
 
         await bee.expression.asDecisionTable().outputHeaderAt(4).select();
         await beePropertiesPanel.decisionTableOutputHeader.setCustomDataType({ newDataType: "enumType" });
-        await expect(beePropertiesPanel.decisionTableOutputHeader.getDataType()).toHaveValue(/^\s*enumType\s$/i);
+        await expect(beePropertiesPanel.decisionTableOutputHeader.getDataType()).toHaveValue("enumType");
         await expect(beePropertiesPanel.decisionTableOutputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputHeader.expectConstraintButtonsToBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputHeader.getEnumerationValueAt(0)).toHaveValue("foo");
@@ -947,7 +911,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         await expect(beePropertiesPanel.decisionTableOutputHeader.getEnumerationValueAt(2)).toHaveValue("baz");
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 5 }).select();
-        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue(/^\s*enumType\s$/i);
+        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue("enumType");
         await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputRule.expectConstraintButtonsToBeDisabled();
@@ -957,7 +921,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
 
         await bee.expression.asDecisionTable().outputHeaderAt(3).select();
         await beePropertiesPanel.decisionTableOutputHeader.setCustomDataType({ newDataType: "rangeType" });
-        await expect(beePropertiesPanel.decisionTableOutputHeader.getDataType()).toHaveValue(/^\s*rangeType\s$/i);
+        await expect(beePropertiesPanel.decisionTableOutputHeader.getDataType()).toHaveValue("rangeType");
         await expect(beePropertiesPanel.decisionTableOutputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputHeader.expectConstraintButtonsToBeDisabled();
         await expect(
@@ -968,7 +932,7 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
         ).toHaveValue("200");
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 4 }).select();
-        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue(/^\s*rangeType\s$/i);
+        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue("rangeType");
         await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputRule.expectConstraintButtonsToBeDisabled();
@@ -981,13 +945,13 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
 
         await bee.expression.asDecisionTable().outputHeaderAt(2).select();
         await beePropertiesPanel.decisionTableOutputHeader.setCustomDataType({ newDataType: "expressionType" });
-        await expect(beePropertiesPanel.decisionTableOutputHeader.getDataType()).toHaveValue(/^\s*expressionType\s$/i);
+        await expect(beePropertiesPanel.decisionTableOutputHeader.getDataType()).toHaveValue("expressionType");
         await expect(beePropertiesPanel.decisionTableOutputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputHeader.expectConstraintButtonsToBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputHeader.getExpressionConstraintValue()).toHaveText("> 20");
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 3 }).select();
-        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue(/^\s*expressionType\s$/i);
+        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue("expressionType");
         await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputRule.expectConstraintButtonsToBeDisabled();
@@ -995,13 +959,13 @@ test.describe("Decision Table - Cells Data Type - Constraint", () => {
 
         await bee.expression.asDecisionTable().outputHeaderAt(1).select();
         await beePropertiesPanel.decisionTableOutputHeader.setCustomDataType({ newDataType: "noneType" });
-        await expect(beePropertiesPanel.decisionTableOutputHeader.getDataType()).toHaveValue(/^\s*noneType\s$/i);
+        await expect(beePropertiesPanel.decisionTableOutputHeader.getDataType()).toHaveValue("noneType");
         await expect(beePropertiesPanel.decisionTableOutputHeader.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputHeader.expectConstraintButtonsToBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputHeader.getNoneConstraint()).toBeAttached();
 
         await bee.expression.asDecisionTable().cellAt({ row: 1, column: 2 }).select();
-        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue(/^\s*noneType\s$/i);
+        await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toHaveValue("noneType");
         await expect(beePropertiesPanel.decisionTableOutputRule.getDataType()).toBeDisabled();
         await expect(beePropertiesPanel.decisionTableOutputRule.getConstraintSection()).toBeAttached();
         await beePropertiesPanel.decisionTableOutputRule.expectConstraintButtonsToBeDisabled();

@@ -18,7 +18,8 @@
  */
 import * as React from "react";
 import { useState } from "react";
-import { Select, SelectOption, SelectOptionObject, SelectVariant } from "@patternfly/react-core/deprecated";
+import { MenuToggle, MenuToggleElement } from "@patternfly/react-core/dist/js/components/MenuToggle";
+import { Select, SelectList, SelectOption } from "@patternfly/react-core/dist/js/components/Select";
 
 interface GenericSelectorProps {
   id: string;
@@ -31,36 +32,50 @@ interface GenericSelectorProps {
 export const GenericSelector = (props: GenericSelectorProps) => {
   const [isOpen, setOpen] = useState(false);
 
-  const onToggle = (_isOpen: boolean) => {
-    setOpen(_isOpen);
-  };
-  const onSelect = (event: React.MouseEvent | React.ChangeEvent, value: string | SelectOptionObject) => {
-    props.onSelect(value.toString());
-    setOpen(!isOpen);
+  const onSelect = (_event: React.MouseEvent<Element, MouseEvent> | undefined, value: string | number | undefined) => {
+    props.onSelect(String(value ?? ""));
+    setOpen(false);
   };
 
   return (
     <Select
-      id={props.id}
       className="generic-selector ignore-onclickoutside"
-      variant={SelectVariant.single}
       aria-label="Select"
-      onToggle={(_event, _isOpen: boolean) => onToggle(_isOpen)}
       onSelect={onSelect}
-      selections={props.selection}
+      selected={props.selection}
       isOpen={isOpen}
-      menuAppendTo={() => document.body}
-      isDisabled={props.isDisabled ?? false}
-      ouiaId={props.id}
+      onOpenChange={setOpen}
+      popperProps={{ appendTo: () => document.body }}
+      toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
+        <MenuToggle
+          ref={toggleRef}
+          aria-label="Select"
+          className="generic-selector ignore-onclickoutside"
+          onClick={() => setOpen((_isOpen) => !_isOpen)}
+          isExpanded={isOpen}
+          isDisabled={props.isDisabled ?? false}
+          isFullWidth={true}
+          ouiaId={props.id}
+        >
+          {props.selection}
+        </MenuToggle>
+      )}
     >
-      {props.items.map((item: string | GenericSelectorOption, index: number) => (
-        <SelectOption
-          key={index}
-          value={typeof item === "string" ? item : item.value}
-          isDisabled={typeof item === "string" ? false : item.isDisabled}
-          data-ouia-component-type="select-option"
-        />
-      ))}
+      <SelectList id={props.id}>
+        {props.items.map((item: string | GenericSelectorOption, index: number) => {
+          const value = typeof item === "string" ? item : item.value;
+          return (
+            <SelectOption
+              key={index}
+              value={value}
+              isDisabled={typeof item === "string" ? false : item.isDisabled}
+              data-ouia-component-type="select-option"
+            >
+              {value}
+            </SelectOption>
+          );
+        })}
+      </SelectList>
     </Select>
   );
 };

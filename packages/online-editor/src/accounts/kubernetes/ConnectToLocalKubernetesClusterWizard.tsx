@@ -49,7 +49,6 @@ import {
 } from "@kie-tools-core/kubernetes-bridge/dist/service";
 import { OperatingSystem, getOperatingSystem } from "@kie-tools-core/operating-system";
 import { SelectOs } from "../../os/SelectOs";
-import { SelectDirection } from "@patternfly/react-core/deprecated";
 import { KieSandboxKubernetesService } from "../../devDeployments/services/kubernetes/KieSandboxKubernetesService";
 import { Tab, TabTitleText, Tabs } from "@patternfly/react-core/dist/js/components/Tabs";
 import ExternalLinkAltIcon from "@patternfly/react-icons/dist/js/icons/external-link-alt-icon";
@@ -719,7 +718,7 @@ export function ConnectToLocalKubernetesClusterWizard(props: {
     <div>
       <Form isHorizontal={true}>
         <FormGroup fieldId={"select-os"} label={i18n.terms.os.full}>
-          <SelectOs selected={operatingSystem} onSelect={setOperatingSystem} direction={SelectDirection.down} />
+          <SelectOs selected={operatingSystem} onSelect={setOperatingSystem} direction="down" />
         </FormGroup>
       </Form>
       <br />

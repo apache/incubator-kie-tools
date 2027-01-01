@@ -29,7 +29,6 @@ import {
   GistEnabledAuthProviderType,
   GitAuthProviderType,
 } from "../../../authProviders/AuthProvidersApi";
-import { SelectPosition } from "@patternfly/react-core/deprecated";
 import { DropdownGroup, DropdownItem } from "@patternfly/react-core/deprecated";
 import { Alert } from "@patternfly/react-core/dist/js/components/Alert";
 import { AuthSessionSelect } from "../../../authSessions/AuthSessionSelect";
@@ -80,7 +79,7 @@ export const GitDropdownGroup = (props: Props) => {
           actionLinks={
             <AuthSessionSelect
               title={`Select Git authentication for '${props.workspace.descriptor.name}'...`}
-              position={SelectPosition.right}
+              position="right"
               isPlain={false}
               authSessionId={props.workspace.descriptor.gitAuthSessionId}
               showOnlyThisAuthProviderGroupWhenConnectingToNewAccount={AuthProviderGroup.GIT}

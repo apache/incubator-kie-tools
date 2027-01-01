@@ -18,7 +18,7 @@
  */
 
 import * as React from "react";
-import { SelectDirection, SelectProps } from "@patternfly/react-core/deprecated";
+import { SelectProps } from "@patternfly/react-core/dist/js/components/Select";
 import { connectField, FieldProps } from "uniforms";
 import SelectCheckboxField from "./SelectCheckboxField";
 import SelectInputsField from "./SelectInputsField";
@@ -40,7 +40,7 @@ export type SelectCheckboxProps = FieldProps<
 
 export type SelectInputProps = FieldProps<
   string | string[] | null,
-  SelectProps,
+  Omit<SelectProps, "toggle">,
   {
     checkboxes?: boolean;
     required?: boolean;
@@ -51,7 +51,7 @@ export type SelectInputProps = FieldProps<
     disabled?: boolean;
     error?: boolean;
     transform?: (value?: string | number) => string | number;
-    direction?: SelectDirection;
+    direction?: "up" | "down";
     menuAppendTo?: HTMLElement;
   }
 >;

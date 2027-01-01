@@ -336,33 +336,26 @@ exports[`CorePropertiesTable render::Editing 2`] = `
                 <div
                   class="pf-v5-c-form__group-control"
                 >
-                  <div
-                    class="pf-v5-c-select generic-selector ignore-onclickoutside"
+                  <button
+                    aria-expanded="false"
+                    aria-label="Select"
+                    class="pf-v5-c-menu-toggle pf-m-full-width pf-m-disabled generic-selector ignore-onclickoutside"
                     data-ouia-component-id="core-functionName"
-                    data-ouia-component-type="PF5/Select"
+                    data-ouia-component-type="PF5/MenuToggle"
                     data-ouia-safe="true"
+                    disabled=""
+                    type="button"
                   >
-                    <button
-                      aria-expanded="false"
-                      aria-haspopup="listbox"
-                      aria-label="Options menu"
-                      aria-labelledby=" pf-select-toggle-id-3"
-                      class="pf-v5-c-select__toggle pf-m-disabled"
-                      disabled=""
-                      id="pf-select-toggle-id-3"
-                      type="button"
+                    <span
+                      class="pf-v5-c-menu-toggle__text"
                     >
-                      <div
-                        class="pf-v5-c-select__toggle-wrapper"
-                      >
-                        <span
-                          class="pf-v5-c-select__toggle-text"
-                        >
-                          regression
-                        </span>
-                      </div>
+                      regression
+                    </span>
+                    <span
+                      class="pf-v5-c-menu-toggle__controls"
+                    >
                       <span
-                        class="pf-v5-c-select__toggle-arrow"
+                        class="pf-v5-c-menu-toggle__toggle-icon"
                       >
                         <svg
                           aria-hidden="true"
@@ -378,8 +371,8 @@ exports[`CorePropertiesTable render::Editing 2`] = `
                           />
                         </svg>
                       </span>
-                    </button>
-                  </div>
+                    </span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -547,32 +540,25 @@ exports[`CorePropertiesTable render::Editing 2`] = `
                 <div
                   class="pf-v5-c-form__group-control"
                 >
-                  <div
-                    class="pf-v5-c-select generic-selector ignore-onclickoutside"
+                  <button
+                    aria-expanded="false"
+                    aria-label="Select"
+                    class="pf-v5-c-menu-toggle pf-m-full-width generic-selector ignore-onclickoutside"
                     data-ouia-component-id="core-reasonCodeAlgorithm"
-                    data-ouia-component-type="PF5/Select"
+                    data-ouia-component-type="PF5/MenuToggle"
                     data-ouia-safe="true"
+                    type="button"
                   >
-                    <button
-                      aria-expanded="false"
-                      aria-haspopup="listbox"
-                      aria-label="Options menu"
-                      aria-labelledby=" pf-select-toggle-id-4"
-                      class="pf-v5-c-select__toggle"
-                      id="pf-select-toggle-id-4"
-                      type="button"
+                    <span
+                      class="pf-v5-c-menu-toggle__text"
                     >
-                      <div
-                        class="pf-v5-c-select__toggle-wrapper"
-                      >
-                        <span
-                          class="pf-v5-c-select__toggle-text"
-                        >
-                          pointsBelow
-                        </span>
-                      </div>
+                      pointsBelow
+                    </span>
+                    <span
+                      class="pf-v5-c-menu-toggle__controls"
+                    >
                       <span
-                        class="pf-v5-c-select__toggle-arrow"
+                        class="pf-v5-c-menu-toggle__toggle-icon"
                       >
                         <svg
                           aria-hidden="true"
@@ -588,8 +574,8 @@ exports[`CorePropertiesTable render::Editing 2`] = `
                           />
                         </svg>
                       </span>
-                    </button>
-                  </div>
+                    </span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -690,32 +676,25 @@ exports[`CorePropertiesTable render::Editing 2`] = `
                 <div
                   class="pf-v5-c-form__group-control"
                 >
-                  <div
-                    class="pf-v5-c-select generic-selector ignore-onclickoutside"
+                  <button
+                    aria-expanded="false"
+                    aria-label="Select"
+                    class="pf-v5-c-menu-toggle pf-m-full-width generic-selector ignore-onclickoutside"
                     data-ouia-component-id="core-baselineMethod"
-                    data-ouia-component-type="PF5/Select"
+                    data-ouia-component-type="PF5/MenuToggle"
                     data-ouia-safe="true"
+                    type="button"
                   >
-                    <button
-                      aria-expanded="false"
-                      aria-haspopup="listbox"
-                      aria-label="Options menu"
-                      aria-labelledby=" pf-select-toggle-id-5"
-                      class="pf-v5-c-select__toggle"
-                      id="pf-select-toggle-id-5"
-                      type="button"
+                    <span
+                      class="pf-v5-c-menu-toggle__text"
                     >
-                      <div
-                        class="pf-v5-c-select__toggle-wrapper"
-                      >
-                        <span
-                          class="pf-v5-c-select__toggle-text"
-                        >
-                          other
-                        </span>
-                      </div>
+                      other
+                    </span>
+                    <span
+                      class="pf-v5-c-menu-toggle__controls"
+                    >
                       <span
-                        class="pf-v5-c-select__toggle-arrow"
+                        class="pf-v5-c-menu-toggle__toggle-icon"
                       >
                         <svg
                           aria-hidden="true"
@@ -731,8 +710,8 @@ exports[`CorePropertiesTable render::Editing 2`] = `
                           />
                         </svg>
                       </span>
-                    </button>
-                  </div>
+                    </span>
+                  </button>
                 </div>
               </div>
             </div>
