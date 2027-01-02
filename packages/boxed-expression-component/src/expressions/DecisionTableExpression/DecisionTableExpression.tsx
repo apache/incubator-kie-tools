@@ -39,11 +39,8 @@ import { useApportionedColumnWidthsIfNestedTable, useNestedTableLastColumnMinWid
 import { ResizerStopBehavior } from "../../resizing/ResizingWidthsContext";
 import {
   BEE_TABLE_ROW_INDEX_COLUMN_WIDTH,
-  DECISION_TABLE_ANNOTATION_DEFAULT_WIDTH,
   DECISION_TABLE_ANNOTATION_MIN_WIDTH,
-  DECISION_TABLE_INPUT_DEFAULT_WIDTH,
   DECISION_TABLE_INPUT_MIN_WIDTH,
-  DECISION_TABLE_OUTPUT_DEFAULT_WIDTH,
   DECISION_TABLE_OUTPUT_MIN_WIDTH,
 } from "../../resizing/WidthConstants";
 import {
@@ -70,14 +67,10 @@ import {
 } from "@kie-tools/dmn-marshaller";
 import "./DecisionTableExpression.css";
 import { Unpacked } from "../../tsExt/tsExt";
+import { DecisionTableColumnType, getNextDecisionTableWidthsAfterColumnAdded } from "./decisionTableWidths";
 
 type ROWTYPE = any; // FIXME: https://github.com/apache/incubator-kie-issues/issues/169
 
-enum DecisionTableColumnType {
-  InputClause = "input",
-  OutputClause = "output",
-  Annotation = "annotation",
-}
 export const DECISION_TABLE_INPUT_DEFAULT_VALUE = "-";
 export const DECISION_TABLE_OUTPUT_DEFAULT_VALUE = "";
 export const DECISION_TABLE_ANNOTATION_DEFAULT_VALUE = "";
@@ -951,24 +944,25 @@ export function DecisionTableExpression({
 
       setWidthsById(({ newMap }) => {
         const prev = newMap.get(id) ?? [];
-        const defaultWidth =
-          args.groupType === DecisionTableColumnType.InputClause
-            ? DECISION_TABLE_INPUT_DEFAULT_WIDTH
-            : args.groupType === DecisionTableColumnType.OutputClause
-              ? DECISION_TABLE_OUTPUT_DEFAULT_WIDTH
-              : DECISION_TABLE_ANNOTATION_DEFAULT_WIDTH;
-
-        const nextValues = [...prev];
-        const minValuesLength = args.beforeIndex + args.columnsCount;
-        nextValues.push(...Array(Math.max(0, minValuesLength - nextValues.length)));
-        for (let i = 0; i < args.columnsCount; i++) {
-          const widthIndex = args.beforeIndex + i + 1; // + 1 to account for the rowIndex column.
-          nextValues.splice(widthIndex, 0, defaultWidth);
-        }
+        const nextValues = getNextDecisionTableWidthsAfterColumnAdded({
+          prevWidths: prev,
+          beforeIndex: args.beforeIndex,
+          columnsCount: args.columnsCount,
+          groupType,
+          inputCount: decisionTableExpression.input?.length ?? 0,
+          outputCount: decisionTableExpression.output?.length ?? 0,
+        });
         newMap.set(id, nextValues);
       });
     },
-    [getLocalIndexInsideGroupType, setExpression, setWidthsById, id]
+    [
+      decisionTableExpression.input?.length,
+      decisionTableExpression.output?.length,
+      getLocalIndexInsideGroupType,
+      id,
+      setExpression,
+      setWidthsById,
+    ]
   );
 
   const onColumnDeleted = useCallback(
